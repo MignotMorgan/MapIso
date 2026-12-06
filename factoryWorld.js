@@ -9,6 +9,7 @@ import { AnimColor } from './Animations/animColor.js';
 import { AnimImage } from './Animations/animImage.js';
 import { AnimEffect } from './Animations/animEffect.js';
 import { AnimTemplate } from './Animations/animTemplate.js';
+import { AnimList } from './Animations/animList.js';
 
 export class FactoryWorld{
 
@@ -46,5 +47,6 @@ export class FactoryWorld{
         this.#register.set(AnimImage);
         this.#register.set(AnimEffect);
         this.#register.set(AnimTemplate);
+        this.#register.set(AnimList);
     }
 }

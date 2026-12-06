@@ -1,4 +1,5 @@
 import { Point } from './point.js';
+import { AnimState } from './Animations/animState.js';
 
 /**
  * Vue écran d'une Entity : le rectangle où son sprite est dessiné.
@@ -22,6 +23,8 @@ export class EntityDraw{
     #screen = new Point();
     // z du peintre cette image : pieds interpolés, pas forcément entity.z.
     #z = 0;
+    // Lecture des animations de cette entité : direction, temps, vitesse.
+    #animState = new AnimState();
 
     constructor(entity, sizeCase, adjusted = false){
         this.#entity = entity;
@@ -41,6 +44,7 @@ export class EntityDraw{
     get sizeCase(){ return this.#sizeCase; }
     get adjusted(){ return this.#adjusted; }
     get screen(){ return this.#screen; }
+    get animState(){ return this.#animState; }
     set screen(value){ this.#screen.copy(value); }
 
     // On lit ces valeurs chez l'entité plutôt que d'en garder une copie, qui se

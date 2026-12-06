@@ -22,7 +22,7 @@ export class AnimColor extends Animation{
      * reste de la hauteur devient le corps du volume. Un rectangle sans hauteur
      * de corps donne un simple losange : c'est le cas d'un sol.
      */
-    draw(paint, x, y, width, height){
+    draw(paint, x, y, width, height, options = {}){
         if(this.#color === null) return;
         const faces = this.#shades();
 

@@ -24,7 +24,7 @@ export class AnimImage extends Animation{
     /** Le téléchargement a-t-il échoué ? Évite qu'un écran de chargement attende sans fin. */
     get failed(){ return this.#failed; }
 
-    draw(paint, x, y, width, height){
+    draw(paint, x, y, width, height, options = {}){
         if(this.#image === null) return;
         paint.drawImage(this.#image, x, y, width, height);
     }
