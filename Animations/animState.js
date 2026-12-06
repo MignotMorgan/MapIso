@@ -5,7 +5,7 @@ import { Direction } from "../entityMove.js";
  * depuis combien de temps l'animation joue, et à quelle vitesse.
  *
  * Une Animation est partagée et figée ; tout ce qui change d'une image à
- * l'autre vit ici. C'est l'objet à passer en options à Animation.draw :
+ * l'autre vit ici. C'est l'objet à passer en status à Animation.draw :
  *   state.direction = entity.direction;
  *   state.time = elapsed;
  *   animation.draw(paint, x, y, width, height, state);
