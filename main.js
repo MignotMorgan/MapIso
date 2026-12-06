@@ -10,13 +10,14 @@ import { Room } from './room.js';
 import { WorldMap } from './worldMap.js';
 import { EntityMove } from './entityMove.js';
 import { WorldLoop } from './worldLoop.js';
+import { Animation } from './Animations/animation.js';
+import { AnimColor } from './Animations/animColor.js';
+import { AnimImage } from './Animations/animImage.js';
+import { AnimEffect } from './Animations/animEffect.js';
+import { AnimTemplate } from './Animations/animTemplate.js';
 
-// Les types du moteur. Un type propre au jeu s'ajoute ici avec FactoryWorld.instance.register(Classe).
-FactoryWorld.instance.register(Cube);
-FactoryWorld.instance.register(Entity);
-FactoryWorld.instance.register(Room);
-FactoryWorld.instance.register(WorldMap);
-FactoryWorld.instance.register(EntityMove);
+
+
 
 function start(){
     const factoryForm = new FactoryFormView();
