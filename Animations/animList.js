@@ -7,7 +7,7 @@ import { AnimCatalog } from "./animCatalog.js";
  *
  * C'est une Animation comme les autres : celui qui dessine appelle draw sans
  * savoir s'il tient une image ou une pile. Toutes les couches reçoivent le
- * même status, donc la même direction et la même image.
+ * même state, donc la même direction et la même image.
  *
  * La liste ne retient que des noms ; chaque animation est cherchée dans
  * AnimCatalog au moment du dessin. Un nom inconnu est simplement sauté.
@@ -50,11 +50,11 @@ export class AnimList extends Animation{
     clear(){ this.#names.length = 0; }
 
     /** Dessine chaque couche dans le rectangle donné, du fond vers l'avant. */
-    draw(paint, x, y, width, height, status = null){
+    draw(paint, x, y, width, height, state = null){
         for(let i = 0; i < this.#names.length; i++){
             const animation = this.#layer(i);
             if(animation === null) continue;
-            animation.draw(paint, x, y, width, height, status);
+            animation.draw(paint, x, y, width, height, state);
         }
     }
 

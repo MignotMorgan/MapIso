@@ -35,11 +35,11 @@ export class AnimTemplate extends AnimImage{
      *   - la ligne est choisie par la direction (une direction par ligne, la
      *     première de face) ;
      *   - la colonne est choisie par le temps (une image par colonne).
-     * status.direction : sans elle (ou Direction.NONE), la ligne de face.
-     * status.time : millisecondes écoulées depuis le début de l'animation.
-     * status.speed : durée d'un cycle complet en millisecondes ; 0 = première image, sans mouvement.
+     * state.direction : sans elle (ou Direction.NONE), la ligne de face.
+     * state.time : millisecondes écoulées depuis le début de l'animation.
+     * state.speed : durée d'un cycle complet en millisecondes ; 0 = première image, sans mouvement.
      */
-    draw(paint, x, y, width, height, status = null){
+    draw(paint, x, y, width, height, state = null){
         const image = this.image;
         if(image === null) return;
         // Une image pas encore téléchargée n'a aucune dimension : rien à découper.
@@ -57,9 +57,9 @@ export class AnimTemplate extends AnimImage{
 
         // Direction.NONE ou inconnue : la ligne de face. Une planche qui a moins
         // de lignes que de directions reboucle plutôt que de sortir de l'image.
-        const direction = status?.direction ?? Direction.NONE;
-        const time = status?.time ?? 0;
-        const speed = status?.speed ?? 0;
+        const direction = state?.direction ?? Direction.NONE;
+        const time = state?.time ?? 0;
+        const speed = state?.speed ?? 0;
         const line = (AnimTemplate.#lines.get(direction) ?? 0) % rows;
         let frame = 0;
         if(speed > 0 && time > 0) frame = Math.floor(columns * ((time % speed) / speed));

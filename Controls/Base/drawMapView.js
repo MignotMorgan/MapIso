@@ -1,5 +1,6 @@
 import { Draw } from 'Control/draw.js';
-import { Textures } from '../../texture.js';
+import { AnimCatalog } from '../../Animations/animCatalog.js';
+import { AnimState } from '../../Animations/animState.js';
 
 /**
  * Le peintre de la carte.
@@ -15,6 +16,9 @@ export class DrawMapView extends Draw {
     #showCaseNumbers = false;
     //showHover : losange rouge sur la case survolée.
     #showHover = true;
+    //cubeState : state passé aux animations des cubes (temps du monde, vitesse du cube).
+    //Un seul objet, réutilisé pour chaque case : rien n'est créé pendant le dessin.
+    #cubeState = new AnimState();
 
     constructor(control){
         super(control);
@@ -104,90 +108,68 @@ export class DrawMapView extends Draw {
     }
 
     /**
-     * Empile les textures d'une couche sur une case.
-     * speed > 0 : le lot est une animation, on n'affiche qu'une image, choisie
-     * d'après l'horloge, ce qui synchronise toutes les cases entre elles.
+     * Empile les animations d'une couche sur une case, du fond vers l'avant.
+     * Chaque nom est une couche. speed : durée d'un cycle des planches animées
+     * (cube.speed) ; toutes les cases lisent l'horloge du monde, donc battent
+     * ensemble.
      */
     drawLayer(paint, names, speed, sx, sy, sizeCase, volume){
-        const frames = this.frames(names, speed);
-        if(frames.length === 0) return;
+        if(names == null || names.length === 0) return;
+        const state = this.#cubeOptions(speed);
 
         const rectY = volume ? sy - sizeCase : sy;
         const rectHeight = volume ? sizeCase * 2 : sizeCase;
-        for(let i = 0; i < frames.length; i++)
-            this.drawTexture(paint, frames[i], sx - sizeCase, rectY, sizeCase * 2, rectHeight);
+        for(let i = 0; i < names.length; i++)
+            this.drawAnimation(paint, names[i], sx - sizeCase, rectY, sizeCase * 2, rectHeight, state);
     }
 
     /**
      * Murs du fond du losange, une case au-dessus du sol.
      * west = face haut-gauche (vers x−1), north = face haut-droite (vers y−1).
+     * Les images de murs sont dessinées déjà en forme de mur, dans un cadre
+     * de 2 cases sur 2 : le mur ouest sur la moitié gauche, le mur nord sur
+     * la moitié droite, le reste transparent. On les pose donc toutes les
+     * deux dans le même rectangle, sans découpage.
      */
     drawWalls(paint, cube, sx, sy, sizeCase){
-        const top = paint.losange(sx, sy - sizeCase, sizeCase);
-        const base = paint.losange(sx, sy, sizeCase);
-        const west = [top[3], top[0], base[0], base[3]];
-        const north = [top[0], top[1], base[1], base[0]];
         const x = sx - sizeCase;
         const y = sy - sizeCase;
         const width = sizeCase * 2;
         const height = sizeCase * 2;
-        this.drawFace(paint, cube.west, cube.speed, west, x, y, width, height, "left");
-        this.drawFace(paint, cube.north, cube.speed, north, x, y, width, height, "right");
+        const state = this.#cubeOptions(cube.speed);
+        const west = cube.west;
+        for(let i = 0; i < west.length; i++)
+            this.drawAnimation(paint, west[i], x, y, width, height, state);
+        const north = cube.north;
+        for(let i = 0; i < north.length; i++)
+            this.drawAnimation(paint, north[i], x, y, width, height, state);
     }
 
-    drawFace(paint, names, speed, points, x, y, width, height, side){
-        const frames = this.frames(names, speed);
-        for(let i = 0; i < frames.length; i++){
-            const texture = Textures.get(frames[i]);
-            if(texture === null) continue;
-            if(texture.image !== null){
-                this.clipFace(paint, points, () => {
-                    paint.drawImage(texture.image, x, y, width, height);
-                });
-                continue;
-            }
-            const faces = texture.faces;
-            let color = texture.color;
-            if(faces != null) color = side === "left" ? faces.left : faces.right;
-            if(color == null) continue;
-            paint.fillPolygon(points, color);
-        }
-    }
-
-    clipFace(paint, points, action){
-        const ctx = paint.context;
-        if(ctx == null || typeof action !== "function") return;
-        paint.save();
-        ctx.beginPath();
-        ctx.moveTo(points[0].x, points[0].y);
-        for(let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
-        ctx.closePath();
-        ctx.clip();
-        action();
-        paint.restore();
-    }
-
-    /** speed > 0 : une seule image du tableau, calée sur l'horloge du monde. */
-    frames(names, speed){
-        if(names == null || names.length === 0) return [];
-        if(!(speed > 0)) return names;
+    /** Prépare le state d'un cube : l'horloge du monde et la vitesse du cube. */
+    #cubeOptions(speed){
         const world = this.control.worldMap;
-        const time = world === null ? 0 : world.time;
-        const i = Math.floor(names.length * ((time % speed) / speed));
-        return [names[i]];
+        const state = this.#cubeState;
+        state.time = world === null ? 0 : world.time;
+        state.speed = speed;
+        return state;
     }
 
-    drawTexture(paint, name, x, y, width, height){
-        const texture = Textures.get(name);
-        if(texture === null) return;
-        texture.draw(paint, x, y, width, height);
+    /**
+     * Dessine l'animation nommée dans le rectangle donné. Un nom inconnu du
+     * catalogue est sauté. state : direction, temps et vitesse (AnimState).
+     */
+    drawAnimation(paint, name, x, y, width, height, state){
+        const animation = AnimCatalog.get(name);
+        if(animation === null) return;
+        animation.draw(paint, x, y, width, height, state);
     }
 
     /** Le rectangle du sprite est déjà calculé par EntityDraw : on le remplit. */
     drawEntity(paint, entityDraw){
-        this.drawTexture(paint, entityDraw.sprite,
+        this.drawAnimation(paint, entityDraw.sprite,
             entityDraw.screen.x, entityDraw.screen.y,
-            entityDraw.width, entityDraw.height);
+            entityDraw.width, entityDraw.height,
+            entityDraw.animState);
     }
     /**
      * Grille iso : 4 familles de droites, comme avant.

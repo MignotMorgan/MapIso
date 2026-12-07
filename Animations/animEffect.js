@@ -10,7 +10,7 @@ export class AnimEffect extends Animation{
         if(arguments.length > 0) throw new Error("AnimEffect takes no arguments. Use FactoryWorld.instance.create");
     }
 
-    draw(paint, x, y, width, height, status = null){
+    draw(paint, x, y, width, height, state = null){
         // à redéfinir dans les classes filles
     }
 

@@ -18,15 +18,15 @@ export class Animation{
     /**
      * Dessine l'animation dans le rectangle donné.
      * La signature est la même pour toutes les animations : l'appelant n'a pas
-     * à savoir laquelle il tient. Chaque classe lit dans status ce qui la
+     * à savoir laquelle il tient. Chaque classe lit dans state ce qui la
      * concerne et ignore le reste.
      *
-     * status (toutes les clés sont facultatives) :
+     * state (toutes les clés sont facultatives) :
      *   - direction : une valeur de Direction, vers où l'élément est tourné ;
      *   - time : millisecondes écoulées depuis le début de l'animation ;
      *   - speed : durée d'un cycle complet en millisecondes ; 0 = sans mouvement.
      */
-    draw(paint, x, y, width, height, status = null){
+    draw(paint, x, y, width, height, state = null){
         // à redéfinir dans les classes filles
     }
 

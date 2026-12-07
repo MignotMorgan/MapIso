@@ -2,7 +2,7 @@ import { FactoryWorld } from './factoryWorld.js';
 import { Cube } from './cube.js';
 import { Entity } from './entity.js';
 import { Room } from './room.js';
-import { Textures } from './texture.js';
+import { AnimCatalog } from './Animations/animCatalog.js';
 import { WorldMap } from './worldMap.js';
 
 /**
@@ -27,23 +27,25 @@ export class DemoWorld{
     get depth(){ return this.#depth; }
 
     textures(){
-        Textures.image("herbe", "./Images/herbe.png");
-        Textures.color("eau",      "#2e7dd7");
-        Textures.color("sable",    "#d9c07a");
-        Textures.color("pierre",   "#9aa0a6");
-        Textures.color("bois",     "#8d6e4a");
-        Textures.color("crepi",    "#cfc6b8");
-        Textures.color("plancher", "#c4a574");
-        Textures.color("toit",     "#a8352c");
-        Textures.color("ardoise",  "#5c6570");
-        Textures.color("vide",     "#39423a");
-        Textures.color("heros",    "#ffca28");
-        Textures.color("villageois","#7e57c2");
-        Textures.color("arbre",    "#2e7d32");
-        Textures.color("buisson",  "#3d7a3a");
-        Textures.color("baril",    "#8b4513");
-        Textures.color("caisse",   "#b08968");
-        Textures.color("rocher",   "#6d7378");
+        AnimCatalog.fromJSON([
+            { type:"AnimImage", name:"herbe",      url:"./Images/herbe.png" },
+            { type:"AnimColor", name:"eau",        color:"#2e7dd7" },
+            { type:"AnimColor", name:"sable",      color:"#d9c07a" },
+            { type:"AnimColor", name:"pierre",     color:"#9aa0a6" },
+            { type:"AnimColor", name:"bois",       color:"#8d6e4a" },
+            { type:"AnimColor", name:"crepi",      color:"#cfc6b8" },
+            { type:"AnimColor", name:"plancher",   color:"#c4a574" },
+            { type:"AnimColor", name:"toit",       color:"#a8352c" },
+            { type:"AnimColor", name:"ardoise",    color:"#5c6570" },
+            { type:"AnimColor", name:"vide",       color:"#39423a" },
+            { type:"AnimColor", name:"heros",      color:"#ffca28" },
+            { type:"AnimColor", name:"villageois", color:"#7e57c2" },
+            { type:"AnimColor", name:"arbre",      color:"#2e7d32" },
+            { type:"AnimColor", name:"buisson",    color:"#3d7a3a" },
+            { type:"AnimColor", name:"baril",      color:"#8b4513" },
+            { type:"AnimColor", name:"caisse",     color:"#b08968" },
+            { type:"AnimColor", name:"rocher",     color:"#6d7378" }
+        ]);
     }
 
     createWorldMap(){
