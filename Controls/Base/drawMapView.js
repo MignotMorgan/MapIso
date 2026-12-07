@@ -46,10 +46,12 @@ export class DrawMapView extends Draw {
     /**
      * Le monde, du fond vers l'avant.
      *
-     * On termine un étage partout avant de passer au suivant : un personnage
-     * sur une plateforme (z+1) se peint après le sol de devant (z), donc
-     * dessus. Dans un étage, les cases sont déjà triées x+y puis x-y :
-     * un mur devant cache ce qui est derrière au même z.
+     * On termine un étage partout avant de passer au suivant : ce qui est plus
+     * haut est plus près de l'œil, donc peint après.
+     * Dans un étage, tous les sols d'abord : un sol est à plat sous son étage,
+     * il ne cache rien de ce qui s'y dresse, pas même un personnage qui déborde
+     * de sa case. Puis les cases, déjà triées x+y puis x-y : un mur devant
+     * cache ce qui est derrière au même z.
      */
     drawMap(){
         const mapview = this.control;
@@ -60,15 +62,16 @@ export class DrawMapView extends Draw {
         const cases = mapview.cases;
         const maxZ = mapview.maxZ;
 
-        for(let i = 0; i < cases.length; i++){
-            for(let z = 0; z <= maxZ; z++){
-                const c = cases[i];
-                this.drawCaseZ(paint, c, z, sizeCase);
-            }
+        for(let z = 0; z <= maxZ; z++){
+            for(let i = 0; i < cases.length; i++)
+                this.drawFloorZ(paint, cases[i], z, sizeCase);
+            for(let i = 0; i < cases.length; i++)
+                this.drawCaseZ(paint, cases[i], z, sizeCase);
         }
     }
 
-    drawCaseZ(paint, c, z, sizeCase){
+    /** Le sol de l'étage z sur cette case. */
+    drawFloorZ(paint, c, z, sizeCase){
         const sx = c.screen.x;
         const sy = c.screen.y;
         const cubes = c.cubes;
@@ -81,25 +84,33 @@ export class DrawMapView extends Draw {
                 if(cube != null && cube.z === z)
                     this.drawLayer(paint, cube.floors, cube.speed, sx, sy, sizeCase, false);
             }
-            for(let i = 0; i < cubes.length; i++){
-                const cube = cubes[i];
-                if(cube != null && cube.z === z)
-                    this.drawWalls(paint, cube, sx, sy, sizeCase);
-            }
-            for(let i = 0; i < cubes.length; i++){
-                const cube = cubes[i];
-                if(cube != null && cube.z === z)
-                    this.drawLayer(paint, cube.volumes, cube.speed, sx, sy, sizeCase, true);
-            }
+        }
+    }
+
+    /** Ce qui se dresse à l'étage z sur cette case : murs, volumes, puis sprites. */
+    drawCaseZ(paint, c, z, sizeCase){
+        const sx = c.screen.x;
+        const sy = c.screen.y;
+        const cubes = c.cubes;
+
+        for(let i = 0; i < cubes.length; i++){
+            const cube = cubes[i];
+            if(cube != null && cube.z === z)
+                this.drawWalls(paint, cube, sx, sy, sizeCase);
+        }
+        for(let i = 0; i < cubes.length; i++){
+            const cube = cubes[i];
+            if(cube != null && cube.z === z)
+                this.drawLayer(paint, cube.volumes, cube.speed, sx, sy, sizeCase, true);
         }
         this.drawEntities(paint, c, z);
     }
 
     drawEntities(paint, c, z){
-        const draws = c.entityDraws;
-        for(let i = 0; i < draws.length; i++)
-            if(draws[i].z === z)
-                this.drawEntity(paint, draws[i]);
+        const slices = c.slices;
+        for(let i = 0; i < slices.length; i++)
+            if(slices[i].z === z)
+                this.drawSlice(paint, slices[i]);
     }
 
     /** Sol de repère là où la carte est vide : indispensable pour éditer dans le vide. */
@@ -162,6 +173,15 @@ export class DrawMapView extends Draw {
         const animation = AnimCatalog.get(name);
         if(animation === null) return;
         animation.draw(paint, x, y, width, height, state);
+    }
+
+    /**
+     * Une tranche de sprite : le sprite est dessiné entier, mais seules les
+     * lignes de la tranche passent. Une image se découpe ainsi comme une couleur.
+     */
+    drawSlice(paint, slice){
+        paint.clipRectangle(slice.x, slice.y, slice.width, slice.height,
+            () => this.drawEntity(paint, slice.entityDraw));
     }
 
     /** Le rectangle du sprite est déjà calculé par EntityDraw : on le remplit. */

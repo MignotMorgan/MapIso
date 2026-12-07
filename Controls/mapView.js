@@ -367,12 +367,12 @@ export class MapView extends Control{
     }
 
     /**
-     * Range chaque sprite dans la case qu'il occupe.
+     * Range chaque sprite, tranche par tranche, dans les cases où il se peint.
      * Le monde a déjà tick : ici on ne fait que l'écran.
      */
     placeEntityDraws(){
         for(let i = 0; i < this.#cases.length; i++)
-            this.#cases[i].entityDraws = [];
+            this.#cases[i].slices = [];
 
         this.placeDraws(this.#playerDraws);
         this.placeDraws(this.#entityDraws);
@@ -389,7 +389,7 @@ export class MapView extends Control{
                 draw.toScreen(this.screenFromLocation(entity.x, entity.y, entity.z));
                 draw.z = entity.z;
                 const c = this.findCaseLocation(entity.x, entity.y, entity.z);
-                if(c !== null) c.entityDraws[c.entityDraws.length] = draw;
+                if(c !== null) this.#placeSlices(draw, c);
             } else {
                 // Pieds interpolés en x,y ; l'étage du peintre est celui qu'elle occupe
                 // (l'arrivée). Sinon une montée la range au sol et le gazon de
@@ -400,8 +400,22 @@ export class MapView extends Control{
                 const at = stride.at();
                 draw.z = entity.z;
                 const c = this.findCaseLocation(at.x, at.y, entity.z);
-                if(c !== null) c.entityDraws[c.entityDraws.length] = draw;
+                if(c !== null) this.#placeSlices(draw, c);
             }
+        }
+    }
+    /**
+     * Range les tranches du sprite dans les cases où elles se peignent, en
+     * partant de la case c, celle de ses pieds. L'étage du dessus se dessine une
+     * case plus loin vers le fond : (x - 1, y - 1).
+     */
+    #placeSlices(draw, c){
+        const slices = draw.slices(this.#maxZ);
+        let target = c;
+        for(let i = 0; i < slices.length; i++){
+            // Au bord haut de la vue la case manque : la tranche reste avec celle du dessous.
+            target = this.findCase(c.x - i, c.y - i) ?? target;
+            target.slices[target.slices.length] = slices[i];
         }
     }
 

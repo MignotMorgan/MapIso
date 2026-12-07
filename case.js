@@ -5,7 +5,8 @@ export class Case {
     #adjustment = new Point();
     #screen = new Point();
     #cubes = [];
-    #entityDraws = [];
+    //slices : les tranches de sprites à peindre avec cette case
+    #slices = [];
 
     constructor(x, y){
         this.#x = x;
@@ -22,8 +23,8 @@ export class Case {
     set screen(value){this.#screen.copy(value);}
     get cubes(){return this.#cubes;}
     set cubes(value){this.#cubes = value;}
-    get entityDraws(){return this.#entityDraws;}
-    set entityDraws(value){this.#entityDraws = value;}
+    get slices(){return this.#slices;}
+    set slices(value){this.#slices = value;}
 
     /** Premier cube traversable en partant du haut de la colonne : le sol cliquable. */
     floor(){

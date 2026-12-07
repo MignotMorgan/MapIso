@@ -162,13 +162,13 @@ export class Selection{
         const cases = mapView.cases;
         for(let z = mapView.maxZ; z >= 0; z--){
             for(let i = cases.length - 1; i >= 0; i--){
-                const draws = cases[i].entityDraws;
-                for(let j = draws.length - 1; j >= 0; j--){
-                    const draw = draws[j];
-                    if(draw.z === z && draw.entity.canTarget
-                        && draw.screen.x < mouse.x && mouse.x < draw.screen.x + draw.width
-                        && draw.screen.y < mouse.y && mouse.y < draw.screen.y + draw.height)
-                        return draw.id;
+                const slices = cases[i].slices;
+                for(let j = slices.length - 1; j >= 0; j--){
+                    const slice = slices[j];
+                    if(slice.z === z && slice.entityDraw.entity.canTarget
+                        && slice.x <= mouse.x && mouse.x < slice.x + slice.width
+                        && slice.y <= mouse.y && mouse.y < slice.y + slice.height)
+                        return slice.entityDraw.id;
                 }
             }
         }
