@@ -47,14 +47,14 @@ export class Selection{
     }
 
     /**
-     * Clic : case, sol, et entité sous le curseur (rectangle du sprite).
+     * Clic : la case sous le curseur, puis ce que l'on y voit (#hitFront).
      */
     onTarget(){
         const mapView = this.#mapView;
-        const c = mapView.findCase(mapView.casePoint.x, mapView.casePoint.y);
-        this.#target.case = c;
-        this.#target.cube = c !== null ? c.floor() : null;
-        this.#target.id = this.#hitFront();
+        this.#target.case = mapView.findCase(mapView.casePoint.x, mapView.casePoint.y);
+        this.#target.id = "";
+        this.#target.cube = null;
+        this.#hitFront();
     }
 
     /**
@@ -153,26 +153,90 @@ export class Selection{
     }
 
     /**
-     * Sprite ciblable sous le curseur, le plus en avant d'abord : on remonte
-     * l'ordre de dessin de DrawMapView, du dernier peint au premier.
+     * Ce que l'on voit sous le curseur : on remonte l'ordre de dessin de
+     * DrawMapView, du dernier peint au premier.
+     * target.id : le premier sprite ciblable rencontré, le plus en avant.
+     * target.cube : le cube dont on voit le sol, s'il est marchable.
+     * Le premier sol, volume ou mur rencontré arrête la recherche : il cache
+     * tout ce qui a été peint avant lui, sprites compris. Un volume ou un mur
+     * ne désigne aucun cube : on ne marche que vers un sol que l'on voit.
+     * Un sol est peint sur le losange de sa case : celui que l'on voit est
+     * donc toujours dans la colonne de target.case.
      */
     #hitFront(){
         const mapView = this.#mapView;
         const mouse = mapView.mouseFromScreen();
         const cases = mapView.cases;
+        const target = this.#target;
         for(let z = mapView.maxZ; z >= 0; z--){
+            // Ce qui se dresse à l'étage z : dans chaque case les sprites, puis le volume et les murs.
             for(let i = cases.length - 1; i >= 0; i--){
-                const slices = cases[i].slices;
-                for(let j = slices.length - 1; j >= 0; j--){
-                    const slice = slices[j];
-                    if(slice.z === z && slice.entityDraw.entity.canTarget
-                        && slice.x <= mouse.x && mouse.x < slice.x + slice.width
-                        && slice.y <= mouse.y && mouse.y < slice.y + slice.height)
-                        return slice.entityDraw.id;
-                }
+                if(target.id === "") target.id = this.#hitSlice(cases[i], z, mouse);
+                if(this.#hitRaised(cases[i], z, mouse)) return;
             }
+            // Le sol de l'étage z, peint avant tout ce qui s'y dresse.
+            const cube = this.#floorCube(target.case, z);
+            if(cube === null) continue;
+            if(cube.walkable) target.cube = cube;
+            return;
+        }
+    }
+
+    /** Le sprite ciblable dont une tranche de l'étage z, rangée dans cette case, est sous le curseur. */
+    #hitSlice(c, z, mouse){
+        const slices = c.slices;
+        for(let j = slices.length - 1; j >= 0; j--){
+            const slice = slices[j];
+            if(slice.z === z && slice.entityDraw.entity.canTarget
+                && slice.x <= mouse.x && mouse.x < slice.x + slice.width
+                && slice.y <= mouse.y && mouse.y < slice.y + slice.height)
+                return slice.entityDraw.id;
         }
         return "";
+    }
+
+    /** Le volume ou un mur de cette case, à l'étage z, est-il sous le curseur ? */
+    #hitRaised(c, z, mouse){
+        const size = this.#mapView.sizeCase;
+        const dx = mouse.x - c.screen.x;
+        const dy = mouse.y - c.screen.y;
+        // Volume et murs tiennent dans un carré de deux cases de côté, centré sur le sommet haut de la case.
+        if(Math.abs(dx) > size || Math.abs(dy) > size) return false;
+        const cubes = c.cubes;
+        for(let i = 0; i < cubes.length; i++){
+            const cube = cubes[i];
+            if(cube == null || cube.z !== z) continue;
+            if(cube.volumes.length > 0 && this.#inVolume(dx, dy, size)) return true;
+            if(cube.north.length > 0 && this.#inNorth(dx, dy, size)) return true;
+            if(cube.west.length > 0 && this.#inWest(dx, dy, size)) return true;
+        }
+        return false;
+    }
+
+    /** Le cube de cette case qui porte un sol à l'étage z. */
+    #floorCube(c, z){
+        if(c === null) return null;
+        const cubes = c.cubes;
+        for(let i = 0; i < cubes.length; i++){
+            const cube = cubes[i];
+            if(cube != null && cube.z === z && cube.floors.length > 0) return cube;
+        }
+        return null;
+    }
+
+    // Les formes peintes. dx, dy : le curseur vu depuis le sommet haut du losange
+    // de la case ; size : la taille d'une case (voir PaintFormView).
+    /** Le volume : le losange du dessus, une case plus haut, et les deux faces qui descendent jusqu'au sol. */
+    #inVolume(dx, dy, size){
+        return Math.abs(dx) <= size && Math.abs(dx) + 2 * Math.abs(dy) <= 2 * size;
+    }
+    /** Le mur ouest : haut d'une case, dressé sur le bord haut-gauche du losange. */
+    #inWest(dx, dy, size){
+        return -size <= dx && dx <= 0 && -2 * size <= 2 * dy + dx && 2 * dy + dx <= 0;
+    }
+    /** Le mur nord : haut d'une case, dressé sur le bord haut-droit du losange. */
+    #inNorth(dx, dy, size){
+        return 0 <= dx && dx <= size && -2 * size <= 2 * dy - dx && 2 * dy - dx <= 0;
     }
 
     #hitSprite(draws){
