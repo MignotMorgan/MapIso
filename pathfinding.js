@@ -375,24 +375,33 @@ export class Cross{
         }
         return true;
     }
+    // Diagonales. Quatre segments de mur se rejoignent au coin traversé : deux
+    // touchent la case de départ, deux la case d'arrivée. Un seul segment fermé
+    // laisse passer ; deux segments qui font barrière arrêtent. Chaque méthode
+    // teste les quatre barrières possibles, dans cet ordre : le coin fermé côté
+    // départ, le mur droit d'est en ouest, le mur droit du nord au sud, le coin
+    // fermé côté arrivée.
     //(x+1, y-1)
     #crossNorthEast(){
         if (this.#destination.z === this.#source.z){
             if (!this.#northOpen(this.#source.x, this.#source.y, this.#source.z) && !this.#westOpen(this.#source.x+1, this.#source.y, this.#source.z)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y, this.#source.z) && !this.#northOpen(this.#source.x+1, this.#source.y, this.#source.z)) return false;
             if (!this.#westOpen(this.#source.x+1, this.#source.y, this.#source.z) && !this.#westOpen(this.#source.x+1, this.#source.y-1, this.#source.z)) return false;
+            if (!this.#northOpen(this.#source.x+1, this.#source.y, this.#source.z) && !this.#westOpen(this.#source.x+1, this.#source.y-1, this.#source.z)) return false;
         }
         else if (this.#destination.z > this.#source.z){
             if (!this.#floorOpen(this.#source.x, this.#source.y, this.#source.z+1)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y, this.#source.z+1) && !this.#westOpen(this.#source.x+1, this.#source.y, this.#source.z+1)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y, this.#source.z+1) && !this.#northOpen(this.#source.x+1, this.#source.y, this.#source.z+1)) return false;
             if (!this.#westOpen(this.#source.x+1, this.#source.y, this.#source.z+1) && !this.#westOpen(this.#source.x+1, this.#source.y-1, this.#source.z+1)) return false;
+            if (!this.#northOpen(this.#source.x+1, this.#source.y, this.#source.z+1) && !this.#westOpen(this.#source.x+1, this.#source.y-1, this.#source.z+1)) return false;
         }
             else if (this.#destination.z < this.#source.z){
             if (!this.#floorOpen(this.#source.x+1, this.#source.y-1, this.#source.z)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y, this.#source.z) && !this.#westOpen(this.#source.x+1, this.#source.y, this.#source.z)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y, this.#source.z) && !this.#northOpen(this.#source.x+1, this.#source.y, this.#source.z)) return false;
             if (!this.#westOpen(this.#source.x+1, this.#source.y, this.#source.z) && !this.#westOpen(this.#source.x+1, this.#source.y-1, this.#source.z)) return false;
+            if (!this.#northOpen(this.#source.x+1, this.#source.y, this.#source.z) && !this.#westOpen(this.#source.x+1, this.#source.y-1, this.#source.z)) return false;
         }
         return true;
     }
@@ -402,18 +411,21 @@ export class Cross{
             if (!this.#northOpen(this.#source.x, this.#source.y+1, this.#source.z) && !this.#westOpen(this.#source.x+1, this.#source.y, this.#source.z)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y+1, this.#source.z) && !this.#northOpen(this.#source.x+1, this.#source.y+1, this.#source.z)) return false;
             if (!this.#westOpen(this.#source.x+1, this.#source.y, this.#source.z) && !this.#westOpen(this.#source.x+1, this.#source.y+1, this.#source.z)) return false;
+            if (!this.#northOpen(this.#source.x+1, this.#source.y+1, this.#source.z) && !this.#westOpen(this.#source.x+1, this.#source.y+1, this.#source.z)) return false;
         }       
         else if (this.#destination.z > this.#source.z){
             if (!this.#floorOpen(this.#source.x, this.#source.y, this.#source.z+1)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y+1, this.#source.z+1) && !this.#westOpen(this.#source.x+1, this.#source.y, this.#source.z+1)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y+1, this.#source.z+1) && !this.#northOpen(this.#source.x+1, this.#source.y+1, this.#source.z+1)) return false;
             if (!this.#westOpen(this.#source.x+1, this.#source.y, this.#source.z+1) && !this.#westOpen(this.#source.x+1, this.#source.y+1, this.#source.z+1)) return false;
+            if (!this.#northOpen(this.#source.x+1, this.#source.y+1, this.#source.z+1) && !this.#westOpen(this.#source.x+1, this.#source.y+1, this.#source.z+1)) return false;
         }
         else if (this.#destination.z < this.#source.z){
             if (!this.#floorOpen(this.#source.x+1, this.#source.y+1, this.#source.z)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y+1, this.#source.z) && !this.#westOpen(this.#source.x+1, this.#source.y, this.#source.z)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y+1, this.#source.z) && !this.#northOpen(this.#source.x+1, this.#source.y+1, this.#source.z)) return false;
             if (!this.#westOpen(this.#source.x+1, this.#source.y, this.#source.z) && !this.#westOpen(this.#source.x+1, this.#source.y+1, this.#source.z)) return false;
+            if (!this.#northOpen(this.#source.x+1, this.#source.y+1, this.#source.z) && !this.#westOpen(this.#source.x+1, this.#source.y+1, this.#source.z)) return false;
         }
         return true;
     }
@@ -423,18 +435,21 @@ export class Cross{
             if (!this.#northOpen(this.#source.x, this.#source.y+1, this.#source.z) && !this.#westOpen(this.#source.x, this.#source.y, this.#source.z)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y+1, this.#source.z) && !this.#northOpen(this.#source.x-1, this.#source.y+1, this.#source.z)) return false;
             if (!this.#westOpen(this.#source.x, this.#source.y, this.#source.z) && !this.#westOpen(this.#source.x, this.#source.y+1, this.#source.z)) return false;
+            if (!this.#northOpen(this.#source.x-1, this.#source.y+1, this.#source.z) && !this.#westOpen(this.#source.x, this.#source.y+1, this.#source.z)) return false;
         }
         else if (this.#destination.z > this.#source.z){
             if (!this.#floorOpen(this.#source.x, this.#source.y, this.#source.z+1)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y+1, this.#source.z+1) && !this.#westOpen(this.#source.x, this.#source.y, this.#source.z+1)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y+1, this.#source.z+1) && !this.#northOpen(this.#source.x-1, this.#source.y+1, this.#source.z+1)) return false;
             if (!this.#westOpen(this.#source.x, this.#source.y, this.#source.z+1) && !this.#westOpen(this.#source.x, this.#source.y+1, this.#source.z+1)) return false;
+            if (!this.#northOpen(this.#source.x-1, this.#source.y+1, this.#source.z+1) && !this.#westOpen(this.#source.x, this.#source.y+1, this.#source.z+1)) return false;
         }
         else if (this.#destination.z < this.#source.z){
             if (!this.#floorOpen(this.#source.x-1, this.#source.y+1, this.#source.z)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y+1, this.#source.z) && !this.#westOpen(this.#source.x, this.#source.y, this.#source.z)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y+1, this.#source.z) && !this.#northOpen(this.#source.x-1, this.#source.y+1, this.#source.z)) return false;
             if (!this.#westOpen(this.#source.x, this.#source.y, this.#source.z) && !this.#westOpen(this.#source.x, this.#source.y+1, this.#source.z)) return false;
+            if (!this.#northOpen(this.#source.x-1, this.#source.y+1, this.#source.z) && !this.#westOpen(this.#source.x, this.#source.y+1, this.#source.z)) return false;
         }
         return true;
     }
@@ -444,18 +459,21 @@ export class Cross{
             if (!this.#northOpen(this.#source.x, this.#source.y, this.#source.z) && !this.#westOpen(this.#source.x, this.#source.y, this.#source.z)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y, this.#source.z) && !this.#northOpen(this.#source.x-1, this.#source.y, this.#source.z)) return false;
             if (!this.#westOpen(this.#source.x, this.#source.y, this.#source.z) && !this.#westOpen(this.#source.x, this.#source.y-1, this.#source.z)) return false;
+            if (!this.#northOpen(this.#source.x-1, this.#source.y, this.#source.z) && !this.#westOpen(this.#source.x, this.#source.y-1, this.#source.z)) return false;
         }
         else if (this.#destination.z > this.#source.z){
             if (!this.#floorOpen(this.#source.x, this.#source.y, this.#source.z+1)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y, this.#source.z+1) && !this.#westOpen(this.#source.x, this.#source.y, this.#source.z+1)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y, this.#source.z+1) && !this.#northOpen(this.#source.x-1, this.#source.y, this.#source.z+1)) return false;
             if (!this.#westOpen(this.#source.x, this.#source.y, this.#source.z+1) && !this.#westOpen(this.#source.x, this.#source.y-1, this.#source.z+1)) return false;
+            if (!this.#northOpen(this.#source.x-1, this.#source.y, this.#source.z+1) && !this.#westOpen(this.#source.x, this.#source.y-1, this.#source.z+1)) return false;
         }
         else if (this.#destination.z < this.#source.z){
             if (!this.#floorOpen(this.#source.x-1, this.#source.y-1, this.#source.z)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y, this.#source.z) && !this.#westOpen(this.#source.x, this.#source.y, this.#source.z)) return false;
             if (!this.#northOpen(this.#source.x, this.#source.y, this.#source.z) && !this.#northOpen(this.#source.x-1, this.#source.y, this.#source.z)) return false;
             if (!this.#westOpen(this.#source.x, this.#source.y, this.#source.z) && !this.#westOpen(this.#source.x, this.#source.y-1, this.#source.z)) return false;
+            if (!this.#northOpen(this.#source.x-1, this.#source.y, this.#source.z) && !this.#westOpen(this.#source.x, this.#source.y-1, this.#source.z)) return false;
         }
         return true;
     }
