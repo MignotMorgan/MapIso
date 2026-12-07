@@ -384,8 +384,9 @@ export class MapView extends Control{
         this.placeDraws(this.#playerDraws, feet);
         this.placeDraws(this.#entityDraws, feet);
         // Entre sprites, l'ordre du peintre : fond → avant (x+y), puis gauche → droite (x-y).
+        // Un étage de plus recule le sprite d'une case en x et en y : on compare à étage égal.
         feet.sort((a, b) => {
-            const depth = (a.x + a.y) - (b.x + b.y);
+            const depth = (a.x + a.y + 2 * a.draw.z) - (b.x + b.y + 2 * b.draw.z);
             if(depth !== 0) return depth;
             return (a.x - a.y) - (b.x - b.y);
         });
@@ -406,18 +407,32 @@ export class MapView extends Control{
                 draw.z = entity.z;
                 feet[feet.length] = this.#foot(draw, this.caseFromLocation(entity.x, entity.y, entity.z));
             } else {
-                // Pieds interpolés en x,y ; l'étage du peintre est celui qu'elle occupe
-                // (l'arrivée). Sinon une montée la range au sol et le gazon de
-                // devant la recouvre.
+                // Pieds interpolés en x,y ; la hauteur du peintre suit le pas : voir #strideZ.
                 draw.toScreen(stride.between(
                     this.screenFromLocation(stride.from.x, stride.from.y, stride.from.z),
                     this.screenFromLocation(stride.to.x, stride.to.y, stride.to.z)));
-                draw.z = entity.z;
+                draw.z = this.#strideZ(stride);
                 feet[feet.length] = this.#foot(draw, stride.between(
                     this.caseFromLocation(stride.from.x, stride.from.y, stride.from.z),
                     this.caseFromLocation(stride.to.x, stride.to.y, stride.to.z)));
             }
         }
+    }
+    /**
+     * La hauteur à laquelle le peintre range le sprite pendant un pas.
+     * À plat, c'est l'étage du pas. Entre deux étages, le sprite change de
+     * hauteur pendant la moitié du pas qui se fait du côté de la case basse,
+     * et reste à l'étage du haut pendant l'autre moitié. Le sol de la case
+     * haute ne le recouvre donc jamais, et il passe sans à-coup derrière ou
+     * devant la marche.
+     */
+    #strideZ(stride){
+        const from = stride.from.z;
+        const to = stride.to.z;
+        if(from === to) return to;
+        // low : l'avancement compté depuis la case basse, 0 en bas, 1 en haut.
+        const low = to > from ? stride.ratio : 1 - stride.ratio;
+        return Math.min(from, to) + Math.abs(to - from) * Math.min(1, 2 * low);
     }
     /**
      * Les pieds du sprite en unités de case, sans arrondi : le point c, plus le
@@ -439,6 +454,8 @@ export class MapView extends Control{
      * (x + y) de la case la plus au fond qu'il touche : après tout ce qui est
      * derrière lui, avant tout ce qui est devant. L'étage du dessus se dessine
      * une case plus loin vers le fond, soit deux rangées.
+     * Entre deux étages, les tranches partent de l'étage du dessous : le même
+     * point de l'écran y est plus à l'avant, de la part d'étage déjà montée.
      */
     #placeSlices(draw, x, y){
         // Pieds hors de la vue : le sprite n'est ni peint ni cliquable.
@@ -448,7 +465,8 @@ export class MapView extends Control{
         const slices = draw.slices(this.#maxZ);
         // La marge rattrape l'arrondi des calculs : posé pile sur une case, le
         // sprite ne touche pas celle de derrière.
-        const row = Math.floor(x + 1e-9) + Math.floor(y + 1e-9);
+        const lift = draw.z - Math.floor(draw.z);
+        const row = Math.floor(x + lift + 1e-9) + Math.floor(y + lift + 1e-9);
         let target = this.#rowEnds.get(c.x + c.y);
         for(let i = 0; i < slices.length; i++){
             // Au bord haut de la vue la rangée manque : la tranche reste avec celle du dessous.

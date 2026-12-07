@@ -75,19 +75,24 @@ export class EntityDraw{
      * Découpe le sprite en tranches, une par étage qu'il traverse, des pieds
      * vers la tête. Rien ne se peint au-dessus de maxZ : la dernière tranche
      * prend alors tout le haut du sprite.
+     * Pendant une montée, z tombe entre deux étages : les tranches partent de
+     * l'étage du dessous, et le sprite en traverse un de plus.
      * Les bords sont calés sur les pixels : une découpe à cheval sur un pixel
      * estomperait le contour du sprite.
      */
     slices(maxZ){
-        const levels = Math.max(1, Math.ceil(this.#entity.height));
-        const count = Math.min(levels, maxZ - this.#z + 1);
+        // floor : l'étage du dessous ; lift : la part d'étage déjà montée, 0 à l'arrêt.
+        const floor = Math.floor(this.#z);
+        const lift = this.#z - floor;
+        const levels = Math.max(1, Math.ceil(this.#entity.height + lift));
+        const count = Math.min(levels, maxZ - floor + 1);
         const slices = [];
         const x = Math.floor(this.#screen.x);
         const width = Math.ceil(this.#screen.x + this.#width) - x;
         let bottom = Math.ceil(this.#screen.y + this.#height);
         for(let level = 0; level < count; level++){
-            const top = level === count - 1 ? Math.floor(this.#screen.y) : this.#cut(level + 1);
-            slices[level] = new EntitySlice(this, this.#z + level, x, top, width, bottom - top);
+            const top = level === count - 1 ? Math.floor(this.#screen.y) : this.#cut(level + 1, lift);
+            slices[level] = new EntitySlice(this, floor + level, x, top, width, bottom - top);
             bottom = top;
         }
         return slices;
@@ -97,9 +102,14 @@ export class EntityDraw{
      * Ligne de l'écran où le sprite passe de l'étage level - 1 à l'étage level.
      * Les pieds sont au centre du losange de base, à un quart de largeur du bas
      * du rectangle ; chaque étage monte ensuite d'une case.
+     * lift : la part d'étage déjà montée. Les lignes descendent d'autant. La
+     * première descend plus vite : la tranche du bas va jusqu'au bas du losange,
+     * sous les pieds, et doit avoir disparu quand ils atteignent l'étage du dessus.
      */
-    #cut(level){
-        return Math.round(this.#screen.y + this.#height - this.#width / 4 - level * this.#sizeCase);
+    #cut(level, lift){
+        const feet = this.#screen.y + this.#height - this.#width / 4;
+        const drop = level === 1 ? this.#sizeCase + this.#width / 4 : this.#sizeCase;
+        return Math.round(feet - level * this.#sizeCase + lift * drop);
     }
 }
 
