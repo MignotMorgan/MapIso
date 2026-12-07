@@ -49,6 +49,8 @@ export class MapView extends Control{
     #cases = [];
     //casesByKey : les mêmes cases, rangées par coordonnées pour que findCase réponde sans parcourir le tableau
     #casesByKey = new Map();
+    //rowEnds : la dernière case de chaque rangée (x + y), celle après laquelle se peignent les sprites de la rangée
+    #rowEnds = new Map();
     //maxZ : Niveau maximum d'affichage en profondeur (altitude)
     #maxZ = 10;
     //floorsDefault : textures dessinées sous les cases vides (repère de l'éditeur)
@@ -283,6 +285,10 @@ export class MapView extends Control{
         this.#casesByKey = new Map();
         for(let i = 0; i < this.cases.length; i++)
             this.#casesByKey.set(this.cases[i].x + "," + this.cases[i].y, this.cases[i]);
+        // Le tableau est trié : la dernière case rencontrée d'une rangée est celle de droite.
+        this.#rowEnds = new Map();
+        for(let i = 0; i < this.cases.length; i++)
+            this.#rowEnds.set(this.cases[i].x + this.cases[i].y, this.cases[i]);
         this.#placed.x = NaN;
         this.#placed.y = NaN;
     }
@@ -374,10 +380,20 @@ export class MapView extends Control{
         for(let i = 0; i < this.#cases.length; i++)
             this.#cases[i].slices = [];
 
-        this.placeDraws(this.#playerDraws);
-        this.placeDraws(this.#entityDraws);
+        const feet = [];
+        this.placeDraws(this.#playerDraws, feet);
+        this.placeDraws(this.#entityDraws, feet);
+        // Entre sprites, l'ordre du peintre : fond → avant (x+y), puis gauche → droite (x-y).
+        feet.sort((a, b) => {
+            const depth = (a.x + a.y) - (b.x + b.y);
+            if(depth !== 0) return depth;
+            return (a.x - a.y) - (b.x - b.y);
+        });
+        for(let i = 0; i < feet.length; i++)
+            this.#placeSlices(feet[i].draw, feet[i].x, feet[i].y);
     }
-    placeDraws(draws){
+    /** Place chaque sprite à l'écran et note où sont ses pieds, dans feet. */
+    placeDraws(draws, feet){
         for(let i = 0; i < draws.length; i++){
             const draw = draws[i];
             const entity = draw.entity;
@@ -388,8 +404,7 @@ export class MapView extends Control{
             if(stride === null){
                 draw.toScreen(this.screenFromLocation(entity.x, entity.y, entity.z));
                 draw.z = entity.z;
-                const c = this.findCaseLocation(entity.x, entity.y, entity.z);
-                if(c !== null) this.#placeSlices(draw, c);
+                feet[feet.length] = this.#foot(draw, this.caseFromLocation(entity.x, entity.y, entity.z));
             } else {
                 // Pieds interpolés en x,y ; l'étage du peintre est celui qu'elle occupe
                 // (l'arrivée). Sinon une montée la range au sol et le gazon de
@@ -397,24 +412,47 @@ export class MapView extends Control{
                 draw.toScreen(stride.between(
                     this.screenFromLocation(stride.from.x, stride.from.y, stride.from.z),
                     this.screenFromLocation(stride.to.x, stride.to.y, stride.to.z)));
-                const at = stride.at();
                 draw.z = entity.z;
-                const c = this.findCaseLocation(at.x, at.y, entity.z);
-                if(c !== null) this.#placeSlices(draw, c);
+                feet[feet.length] = this.#foot(draw, stride.between(
+                    this.caseFromLocation(stride.from.x, stride.from.y, stride.from.z),
+                    this.caseFromLocation(stride.to.x, stride.to.y, stride.to.z)));
             }
         }
     }
     /**
-     * Range les tranches du sprite dans les cases où elles se peignent, en
-     * partant de la case c, celle de ses pieds. L'étage du dessus se dessine une
-     * case plus loin vers le fond : (x - 1, y - 1).
+     * Les pieds du sprite en unités de case, sans arrondi : le point c, plus le
+     * décalage du sprite. Le décalage est en % de sizeCase à l'écran ; sur le
+     * losange, 100 % en x comme 50 % en y valent une demi-case sur chaque axe.
      */
-    #placeSlices(draw, c){
+    #foot(draw, c){
+        const foot = {draw: draw, x: c.x, y: c.y};
+        if(draw.adjusted){
+            const adjustment = draw.adjustment;
+            foot.x += adjustment.x / 200 + adjustment.y / 100;
+            foot.y += adjustment.y / 100 - adjustment.x / 200;
+        }
+        return foot;
+    }
+    /**
+     * Range les tranches du sprite dans les cases où elles se peignent. Ses
+     * pieds sont en (x, y), en unités de case. Il se peint à la fin de la rangée
+     * (x + y) de la case la plus au fond qu'il touche : après tout ce qui est
+     * derrière lui, avant tout ce qui est devant. L'étage du dessus se dessine
+     * une case plus loin vers le fond, soit deux rangées.
+     */
+    #placeSlices(draw, x, y){
+        // Pieds hors de la vue : le sprite n'est ni peint ni cliquable.
+        const c = this.findCase(Math.round(x), Math.round(y));
+        if(c === null) return;
+
         const slices = draw.slices(this.#maxZ);
-        let target = c;
+        // La marge rattrape l'arrondi des calculs : posé pile sur une case, le
+        // sprite ne touche pas celle de derrière.
+        const row = Math.floor(x + 1e-9) + Math.floor(y + 1e-9);
+        let target = this.#rowEnds.get(c.x + c.y);
         for(let i = 0; i < slices.length; i++){
-            // Au bord haut de la vue la case manque : la tranche reste avec celle du dessous.
-            target = this.findCase(c.x - i, c.y - i) ?? target;
+            // Au bord haut de la vue la rangée manque : la tranche reste avec celle du dessous.
+            target = this.#rowEnds.get(row - 2 * i) ?? target;
             target.slices[target.slices.length] = slices[i];
         }
     }
