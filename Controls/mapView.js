@@ -44,6 +44,9 @@ export class MapView extends Control{
     #panState = {screen: new Point(), adjustment: new Point(), step:25, modified:false, rolled:0};
     #sizeCase = 0;
     #caseCount = 10;
+    //caseCountMin, caseCountMax : les bornes du zoom (caseCount)
+    #caseCountMin = 6;
+    #caseCountMax = 45;
     #modified = false;
     //cases : Tableau des cases 3D visibles à l'écran
     #cases = [];
@@ -202,10 +205,7 @@ export class MapView extends Control{
     get panState(){ return this.#panState; }
     get sizeCase(){ return this.#sizeCase; }
     get caseCount(){ return this.#caseCount; }
-    set caseCount(value){ 
-        value < 1 ? value = 1 : this.#caseCount = value; 
-        this.invalidate();
-    }
+    set caseCount(value){ this.#caseCount = this.#setCaseCount(value); }
 
     get cases(){ return this.#cases; }
     get maxZ(){ return this.#maxZ; }
@@ -242,11 +242,42 @@ export class MapView extends Control{
 
     invalidate(){ this.#modified = true; }
     rebuild(){
+        const before = this.#sizeCase;
         this.#sizeCase = this.sizeCaseFrame();
+        if(before > 0) this.#zoomOnCenter(before, this.#sizeCase);
         this.createCases();
         this.#modified = false;
         this.#createCubes = true;
         this.#rebuildEntityDraws = true;   // la taille des sprites dépend de sizeCase
+    }
+
+    /**
+     * Le zoom, borné entre caseCountMin et caseCountMax : au-delà, la grille
+     * grossit comme le carré de caseCount et chaque image coûte d'autant.
+     * Une valeur qui n'est pas un nombre fini garde le zoom actuel. La grille est
+     * refaite au prochain tour.
+     */
+    #setCaseCount(value){
+        this.invalidate();
+        if(!Number.isFinite(value)) return this.#caseCount;
+        return Math.min(this.#caseCountMax, Math.max(this.#caseCountMin, Math.round(value)));
+    }
+    /**
+     * Garde au centre de la vue le point qu'on y voyait. Tout point de l'écran
+     * est à origin() plus une distance proportionnelle à la taille d'une case :
+     * changer de zoom, c'est multiplier par after / before la distance entre
+     * le centre et l'origine, puis la ranger dans panState.
+     */
+    #zoomOnCenter(before, after){
+        const rect = this.Rectangle.rectangleBackground();
+        const origin = this.origin();
+        const centerX = rect.x + rect.width / 2;
+        const centerY = rect.y + rect.height / 2;
+        const ratio = after / before;
+        const x = centerX - after - (centerX - origin.x - before) * ratio;
+        const y = centerY - (centerY - origin.y) * ratio;
+        this.#panState.adjustment.set(x - rect.x, y - rect.y);
+        this.#foldPan();
     }
 
     newCase(cx, cy){
