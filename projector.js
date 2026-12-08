@@ -96,6 +96,6 @@ export class Projector{
     screenFromLocation(wx, wy, wz){
         const casePoint = this.caseFromLocation(wx, wy, wz);
         const screen = this.screenFromCase(casePoint.x, casePoint.y);
-        return new Point(parseInt(screen.x), parseInt(screen.y));
+        return screen;
     }
 }

@@ -177,7 +177,7 @@ export class MapView extends Control{
         const rect = this.Rectangle.rectangleBackground();
         const dx = rect.x + rect.width / 2 - screen.x;
         const dy = rect.y + rect.height / 2 - screen.y;
-        if(dx * dx + dy * dy < 1) return;
+        if(dx * dx + dy * dy < 1e-4) return;
         this.pan(dx, dy);
     }
     /**
