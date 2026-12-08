@@ -20,18 +20,17 @@ export class AnimListDirection extends AnimList{
 
     #column = 1;
     #row = 1;
-    // Ordre des lignes d'une planche : la première est de face (vers le bas de
-    // l'écran), puis on tourne dans le sens horaire.
-    static #direction = new Map([
-        [Direction.SOUTH_EAST, 0],   // de face
-        [Direction.SOUTH,      1],   // bas-gauche
-        [Direction.SOUTH_WEST, 2],   // gauche
-        [Direction.WEST,       3],   // haut-gauche
-        [Direction.NORTH_WEST, 4],   // de dos
-        [Direction.NORTH,      5],   // haut-droite
-        [Direction.NORTH_EAST, 6],   // droite
-        [Direction.EAST,       7]    // bas-droite
-    ]);
+    // La ligne de la planche pour chaque direction. Par défaut, la première est
+    // de face (vers le bas de l'écran), puis on tourne dans le sens horaire.
+    // Chaque liste peut donner les siennes dans son JSON.
+    #southEast = 0;   // de face
+    #south     = 1;   // bas-gauche
+    #southWest = 2;   // gauche
+    #west      = 3;   // haut-gauche
+    #northWest = 4;   // de dos
+    #north     = 5;   // haut-droite
+    #northEast = 6;   // droite
+    #east      = 7;   // bas-droite
     
     constructor(){
         super();
@@ -40,6 +39,22 @@ export class AnimListDirection extends AnimList{
 
     get column(){ return this.#column; }
     get row(){ return this.#row; }
+    get southEast(){ return this.#southEast; }
+    set southEast(value){ this.#southEast = value; }
+    get south(){ return this.#south; }
+    set south(value){ this.#south = value; }
+    get southWest(){ return this.#southWest; }
+    set southWest(value){ this.#southWest = value; }
+    get west(){ return this.#west; }
+    set west(value){ this.#west = value; }
+    get northWest(){ return this.#northWest; }
+    set northWest(value){ this.#northWest = value; }
+    get north(){ return this.#north; }
+    set north(value){ this.#north = value; }
+    get northEast(){ return this.#northEast; }
+    set northEast(value){ this.#northEast = value; }
+    get east(){ return this.#east; }
+    set east(value){ this.#east = value; }
 
     /**
      * Calcule la case, l'écrit dans state, puis dessine chaque couche du fond vers l'avant.
@@ -54,7 +69,7 @@ export class AnimListDirection extends AnimList{
             const columns = this.#column > 0 ? this.#column : 1;
             const time = state.time ?? 0;
             const speed = state.speed ?? 0;
-            state.row = (AnimListDirection.#direction.get(state.direction ?? Direction.NONE) ?? 0) % rows;
+            state.row = this.#rowOf(state.direction) % rows;
             state.column = speed > 0 && time > 0 ? Math.floor(columns * ((time % speed) / speed)) : 0;
         }
         super.draw(paint, x, y, width, height, state);
@@ -64,11 +79,41 @@ export class AnimListDirection extends AnimList{
         json = super.toJSON(json);
         json.column = this.#column;
         json.row = this.#row;
+        json.southEast = this.#southEast;
+        json.south = this.#south;
+        json.southWest = this.#southWest;
+        json.west = this.#west;
+        json.northWest = this.#northWest;
+        json.north = this.#north;
+        json.northEast = this.#northEast;
+        json.east = this.#east;
         return json;
     }
     fromJSON(json){
         super.fromJSON(json);
         if( json.column != null ) this.#column = json.column;
         if( json.row != null ) this.#row = json.row;
+        if( json.southEast != null ) this.#southEast = json.southEast;
+        if( json.south != null ) this.#south = json.south;
+        if( json.southWest != null ) this.#southWest = json.southWest;
+        if( json.west != null ) this.#west = json.west;
+        if( json.northWest != null ) this.#northWest = json.northWest;
+        if( json.north != null ) this.#north = json.north;
+        if( json.northEast != null ) this.#northEast = json.northEast;
+        if( json.east != null ) this.#east = json.east;
+    }
+
+    // La ligne de la direction donnée. Sans direction (ou Direction.NONE), la ligne de face.
+    #rowOf(direction){
+        switch(direction){
+            case Direction.SOUTH:      return this.#south;
+            case Direction.SOUTH_WEST: return this.#southWest;
+            case Direction.WEST:       return this.#west;
+            case Direction.NORTH_WEST: return this.#northWest;
+            case Direction.NORTH:      return this.#north;
+            case Direction.NORTH_EAST: return this.#northEast;
+            case Direction.EAST:       return this.#east;
+            default:                   return this.#southEast;
+        }
     }
 }
