@@ -185,8 +185,8 @@ export class MapView extends Control{
         const sizeCase = this.#sizeCase;
         if(!(sizeCase > 0)) return;
         const adjustment = this.#panState.adjustment;
-        const shiftX = Math.trunc((-adjustment.x - 2 * adjustment.y) / (2 * sizeCase));
-        const shiftY = Math.trunc((adjustment.x - 2 * adjustment.y) / (2 * sizeCase));
+        const shiftX = Math.round((-adjustment.x - 2 * adjustment.y) / (2 * sizeCase));
+        const shiftY = Math.round((adjustment.x - 2 * adjustment.y) / (2 * sizeCase));
         if(shiftX === 0 && shiftY === 0) return;
         this.moveTo(this.#location.x + shiftX, this.#location.y + shiftY);
         adjustment.x -= sizeCase * (shiftY - shiftX);
