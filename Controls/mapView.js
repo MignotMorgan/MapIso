@@ -458,8 +458,9 @@ export class MapView extends Control{
      * point de l'écran y est plus à l'avant, de la part d'étage déjà montée.
      */
     #placeSlices(draw, x, y){
-        // Pieds hors de la vue : le sprite n'est ni peint ni cliquable.
-        const c = this.findCase(Math.round(x), Math.round(y));
+        // Pieds hors de la vue : le sprite n'est ni peint ni cliquable, sauf
+        // s'ils sont sous la grille et que le haut du sprite entre dans la vue.
+        const c = this.findCase(Math.round(x), Math.round(y)) ?? this.#belowGrid(draw, x, y);
         if(c === null) return;
 
         const slices = draw.slices(this.#maxZ);
@@ -473,6 +474,19 @@ export class MapView extends Control{
             target = this.#rowEnds.get(row - 2 * i) ?? target;
             target.slices[target.slices.length] = slices[i];
         }
+    }
+
+    /**
+     * La grille ne dépasse le bas de la vue que d'une rangée, mais un sprite
+     * haut dont les pieds sont plus bas peut encore y entrer par le haut. Il
+     * se range alors dans la dernière case de la grille, la plus à l'avant :
+     * il se peint après tout ce qu'elle contient, car il est devant.
+     */
+    #belowGrid(draw, x, y){
+        const last = this.#cases[this.#cases.length - 1];
+        if(last === undefined || Math.round(x) + Math.round(y) <= last.x + last.y) return null;
+        const view = this.Rectangle.rectangleBackground();
+        return draw.screen.y < view.y + view.height ? last : null;
     }
 
     select(id){
