@@ -22,6 +22,10 @@ export class AnimState{
     #time = 0;
     //speed : durée d'un cycle complet en millisecondes ; 0 = sans mouvement.
     #speed = 0;
+    //row, column : la case de la planche à dessiner (AnimTemplate). Une liste par
+    //direction les calcule, puis chaque couche les lit : toutes dessinent la même case.
+    #row = 0;
+    #column = 0;
 
     get direction(){ return this.#direction; }
     set direction(value){ this.#direction = value; }
@@ -29,4 +33,8 @@ export class AnimState{
     set time(value){ this.#time = value; }
     get speed(){ return this.#speed; }
     set speed(value){ this.#speed = value; }
+    get row(){ return this.#row; }
+    set row(value){ this.#row = value; }
+    get column(){ return this.#column; }
+    set column(value){ this.#column = value; }
 }

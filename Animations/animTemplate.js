@@ -1,5 +1,4 @@
 import { AnimImage } from "./animImage.js";
-import { Direction } from "../entityMove.js";
 
 export class AnimTemplate extends AnimImage{
     static type = "AnimTemplate";
@@ -8,18 +7,7 @@ export class AnimTemplate extends AnimImage{
     #column = 1;
     #row = 1;
 
-    // Ordre des lignes d'une planche : la première est de face (vers le bas de
-    // l'écran), puis on tourne dans le sens horaire.
-    static #lines = new Map([
-        [Direction.SOUTH_EAST, 0],   // de face
-        [Direction.SOUTH,      1],   // bas-gauche
-        [Direction.SOUTH_WEST, 2],   // gauche
-        [Direction.WEST,       3],   // haut-gauche
-        [Direction.NORTH_WEST, 4],   // de dos
-        [Direction.NORTH,      5],   // haut-droite
-        [Direction.NORTH_EAST, 6],   // droite
-        [Direction.EAST,       7]    // bas-droite
-    ]);
+
 
     constructor(){
         super();
@@ -31,13 +19,11 @@ export class AnimTemplate extends AnimImage{
 
     /**
      * Dessine une case de la planche dans le rectangle donné.
-     * La planche compte column colonnes et row lignes de cases égales :
-     *   - la ligne est choisie par la direction (une direction par ligne, la
-     *     première de face) ;
-     *   - la colonne est choisie par le temps (une image par colonne).
-     * state.direction : sans elle (ou Direction.NONE), la ligne de face.
-     * state.time : millisecondes écoulées depuis le début de l'animation.
-     * state.speed : durée d'un cycle complet en millisecondes ; 0 = première image, sans mouvement.
+     * La planche compte column colonnes et row lignes de cases égales ; la case
+     * est celle que désigne state (state.column, state.row), 0 si absente.
+     * AnimTemplate ne choisit rien : les listes (AnimListDirection) calculent
+     * la case, puis la passent ici.
+     * Une case hors de la planche reboucle plutôt que de sortir de l'image.
      */
     draw(paint, x, y, width, height, state = null){
         const image = this.image;
@@ -54,18 +40,11 @@ export class AnimTemplate extends AnimImage{
         const imageHeight = image.naturalHeight > 0 ? image.naturalHeight : image.height;
         const frameWidth = imageWidth / columns;
         const frameHeight = imageHeight / rows;
-
-        // Direction.NONE ou inconnue : la ligne de face. Une planche qui a moins
-        // de lignes que de directions reboucle plutôt que de sortir de l'image.
-        const direction = state?.direction ?? Direction.NONE;
-        const time = state?.time ?? 0;
-        const speed = state?.speed ?? 0;
-        const line = (AnimTemplate.#lines.get(direction) ?? 0) % rows;
-        let frame = 0;
-        if(speed > 0 && time > 0) frame = Math.floor(columns * ((time % speed) / speed));
+        const column = this.#wrap(state?.column ?? 0, columns);
+        const row = this.#wrap(state?.row ?? 0, rows);
 
         context.drawImage(image,
-            frame * frameWidth, line * frameHeight, frameWidth, frameHeight,
+            column * frameWidth, row * frameHeight, frameWidth, frameHeight,
             x, y, width, height);
     }
     toJSON(json){
@@ -78,5 +57,11 @@ export class AnimTemplate extends AnimImage{
         super.fromJSON(json);
         if( json.column != null ) this.#column = json.column;
         if( json.row != null ) this.#row = json.row;
+    }
+
+    // Ramène une case dans la planche : 0 à count - 1, négatifs compris.
+    #wrap(value, count){
+        const index = Math.floor(value) % count;
+        return index < 0 ? index + count : index;
     }
 }
