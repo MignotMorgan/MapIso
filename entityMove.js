@@ -133,8 +133,13 @@ export class EntityMove{
     /** La dernière case du trajet, ou null si le carnet est vide. */
     get destination(){ return this.path.length === 0 ? null : this.path[this.path.length - 1]; }
 
-    /** Prend un nouveau trajet, depuis le début. Renvoie false s'il n'y a rien à parcourir. */
+    /**
+     * Prend un nouveau trajet, depuis le début.
+     * Renvoie false s'il n'y a rien à parcourir (moins de deux cases, ou une
+     * vitesse nulle) ; le carnet n'est alors pas touché.
+     */
     start(path){
+        if(!(path.length > 1 && this.speed > 0)) return false;
         this.path = path;
         this.index = 0;
         this.step = 0;

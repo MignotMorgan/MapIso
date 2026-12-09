@@ -119,8 +119,9 @@ export class Entity{
      */
     walk(path, adjustment = null){
         if(this.entityMove === null) return false;
-        this.entityMove.adjustment.copy(adjustment ?? this.adjustment);
+        // Le point visé n'est écrit qu'une fois le trajet accepté : un refus ne change rien.
         if(!this.entityMove.start(path)) return false;
+        this.entityMove.adjustment.copy(adjustment ?? this.adjustment);
         this.spriteAnimated = true;
         return true;
     }
