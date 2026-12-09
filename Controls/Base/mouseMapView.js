@@ -48,8 +48,15 @@ export class MouseMapView extends Mouse{
         this.#panFrom.set(mouse.x, mouse.y);
     }
 
+    /**
+     * La molette zoome : vers l'avant on rapproche, vers l'arrière on éloigne,
+     * et la page ne défile pas en même temps. Un glissement horizontal
+     * (deltaY à 0, sur un pavé tactile) ne zoome pas : la page peut défiler.
+     */
     wheel(deltaX, deltaY){
+        if(deltaY === 0) return false;
         const mapview = this.control;
-        mapview.caseCount = deltaY < 0 ? mapview.caseCount -= 1 : mapview.caseCount += 1;
+        mapview.caseCount = mapview.caseCount + (deltaY < 0 ? -1 : 1);
+        return true;
     }
 }
