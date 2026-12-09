@@ -157,6 +157,18 @@ export class EntityMove{
         return this.speed * Math.max(1, this.path[index].ground(this.path[index + 1]));
     }
 
+    /**
+     * Millisecondes parcourues depuis le début du trajet.
+     * Un pas en diagonale dure déjà √2 fois plus : ce temps suit la distance
+     * parcourue, et une animation de marche qui le lit reste calée sur le sol.
+     */
+    walked(){
+        let walked = this.step;
+        for(let i = 0; i < this.index && i < this.path.length - 1; i++)
+            walked += this.duration(i);
+        return walked;
+    }
+
     /** Millisecondes restantes jusqu'à la destination. */
     remaining(){
         let remaining = -this.step;

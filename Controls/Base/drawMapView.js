@@ -156,6 +156,11 @@ export class DrawMapView extends Draw {
             this.drawAnimation(paint, north[i], x, y, width, height, state);
     }
 
+    // L'animation de marche pendant un trajet ; à l'arrêt, l'animation d'arrêt si l'entité en a une.
+    #spriteOf(entity){
+        if(entity.walking() || entity.spriteStand == null) return entity.sprite;
+        return entity.spriteStand;
+    }
     /** Prépare le state d'un cube : l'horloge du monde et la vitesse du cube. */
     #cubeOptions(speed){
         const world = this.control.worldMap;
@@ -186,7 +191,7 @@ export class DrawMapView extends Draw {
 
     /** Le rectangle du sprite est déjà calculé par EntityDraw : on le remplit. */
     drawEntity(paint, entityDraw){
-        this.drawAnimation(paint, entityDraw.sprite,
+        this.drawAnimation(paint, this.#spriteOf(entityDraw.entity),
             entityDraw.screen.x, entityDraw.screen.y,
             entityDraw.width, entityDraw.height,
             entityDraw.animState);

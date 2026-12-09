@@ -35,6 +35,10 @@ export class MapView extends Control{
 
     //casePoint : case survolée sur la grille isométrique
     #casePoint = new CasePoint();
+    //strideCycle : nombre de cases parcourues pendant un cycle de l'animation de marche.
+    #strideCycle = 2;
+    //standCycle : durée d'un cycle de l'animation d'arrêt, en millisecondes.
+    #standCycle = 2000;
     /**
      * location : point du monde affiché au coin HAUT-GAUCHE de la vue.
      * Le champ de vision s'ouvre ensuite vers la droite et vers le bas, en
@@ -436,6 +440,7 @@ export class MapView extends Control{
             if(stride === null){
                 draw.toScreen(this.screenFromLocation(entity.x, entity.y, entity.z));
                 draw.z = entity.z;
+                this.#animate(draw, entity, stride);
                 feet[feet.length] = this.#foot(draw, this.caseFromLocation(entity.x, entity.y, entity.z));
             } else {
                 // Pieds interpolés en x,y ; la hauteur du peintre suit le pas : voir #strideZ.
@@ -443,10 +448,32 @@ export class MapView extends Control{
                     this.screenFromLocation(stride.from.x, stride.from.y, stride.from.z),
                     this.screenFromLocation(stride.to.x, stride.to.y, stride.to.z)));
                 draw.z = this.#strideZ(stride);
+                this.#animate(draw, entity, stride);
                 feet[feet.length] = this.#foot(draw, stride.between(
                     this.caseFromLocation(stride.from.x, stride.from.y, stride.from.z),
                     this.caseFromLocation(stride.to.x, stride.to.y, stride.to.z)));
             }
+        }
+    }
+    /**
+     * Remplit l'état d'animation du sprite depuis le modèle, à chaque image :
+     * l'EntityDraw repart de zéro au zoom, rien n'y est accumulé.
+     * En marche : la direction du pas, et le temps parcouru depuis le début du
+     * trajet ; un cycle couvre #strideCycle cases.
+     * À l'arrêt : la dernière direction, et l'horloge du monde pour l'animation
+     * d'arrêt (spriteStand). Sans elle, l'animation de marche reste sur sa
+     * première image.
+     */
+    #animate(draw, entity, stride){
+        const state = draw.animState;
+        if(stride === null){
+            state.direction = entity.direction;
+            state.time = this.worldMap === null ? 0 : this.worldMap.time;
+            state.speed = entity.spriteStand == null ? 0 : this.#standCycle;
+        } else {
+            state.direction = stride.direction;
+            state.time = entity.entityMove.walked();
+            state.speed = entity.entityMove.speed * this.#strideCycle;
         }
     }
     /**
