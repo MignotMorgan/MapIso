@@ -46,10 +46,11 @@ export class WorldMap{
     get width(){ return this.#width; }
     get height(){ return this.#height; }
     get depth(){ return this.#depth; }
-    get cubes(){ return this.#cubes; }
-    get players(){ return this.#players; }
-    get entities(){ return this.#entities; }
-    get rooms(){ return this.#rooms; }
+    // Des copies figées : on lit les listes, on ne les modifie que par addPlayer, removeEntity, addRoom...
+    // Les cubes se lisent par findCube.
+    get players(){ return this.#readOnly(this.#players); }
+    get entities(){ return this.#readOnly(this.#entities); }
+    get rooms(){ return this.#readOnly(this.#rooms); }
     /** Millisecondes du dernier pas (stepLength, ou 0 avant le premier). La vue les lit, elle ne les calcule pas. */
     get elapsed(){ return this.#elapsed; }
     /** Millisecondes du monde depuis le premier pas : la somme des pas. Animations de textures, pas Date.now(). */
@@ -100,15 +101,15 @@ export class WorldMap{
     }
 
     #tickPlayer(elapsed, moved){
-        for(let i = 0; i < this.players.length; i++){
-            const entity = this.players[i];
+        for(let i = 0; i < this.#players.length; i++){
+            const entity = this.#players[i];
             if(entity == null) continue;
             if(entity.tick(elapsed)) moved[moved.length] = entity;
         }
     }
     #tickEntities(elapsed, moved){
-        for(let i = 0; i < this.entities.length; i++){
-            const entity = this.entities[i];
+        for(let i = 0; i < this.#entities.length; i++){
+            const entity = this.#entities[i];
             if(entity == null) continue;
             if(entity.tick(elapsed)) moved[moved.length] = entity;
         }
@@ -135,18 +136,18 @@ export class WorldMap{
     }
     findCube(x, y, z){
         if(!this.contains(x, y, z)) return null;
-        return this.cubes[x][y][z] ?? null;
+        return this.#cubes[x][y][z] ?? null;
     }
     addCube(cube){
         if(cube !== null && (cube instanceof Cube) && this.contains(cube.x, cube.y, cube.z)){
-            this.cubes[cube.x][cube.y][cube.z] = cube;
+            this.#cubes[cube.x][cube.y][cube.z] = cube;
             this.#revision++;
         }
     }
     removeCube(x, y, z){
         const cube = this.findCube(x, y, z);
         if(cube !== null){
-            this.cubes[x][y][z] = null;
+            this.#cubes[x][y][z] = null;
             this.#revision++;
         }
         return cube;
@@ -158,7 +159,7 @@ export class WorldMap{
             if (entity.id === "" || this.findEntity(entity.id) !== null) throw new Error('entity id "' + entity.id + '" is empty or already used');
             Location.check(entity, { integer: true, label: 'entity "' + entity.id + '"' });
             entity.worldMap = this;
-            this.players[this.players.length] = entity;
+            this.#players[this.#players.length] = entity;
             this.#entityRevision++;
         }
     }
@@ -167,18 +168,18 @@ export class WorldMap{
             if (entity.id === "" || this.findEntity(entity.id) !== null) throw new Error('entity id "' + entity.id + '" is empty or already used');
             Location.check(entity, { integer: true, label: 'entity "' + entity.id + '"' });
             entity.worldMap = this;
-            this.entities[this.entities.length] = entity;
+            this.#entities[this.#entities.length] = entity;
             this.#entityRevision++;
         }
     }
     findEntity(id){
-        for(let i = 0; i < this.players.length; i++)
-            if(this.players[i] != null && this.players[i].id === id)
-                return this.players[i];
+        for(let i = 0; i < this.#players.length; i++)
+            if(this.#players[i] != null && this.#players[i].id === id)
+                return this.#players[i];
 
-        for(let i = 0; i < this.entities.length; i++)
-            if(this.entities[i] != null && this.entities[i].id === id)
-                return this.entities[i];
+        for(let i = 0; i < this.#entities.length; i++)
+            if(this.#entities[i] != null && this.#entities[i].id === id)
+                return this.#entities[i];
 
         return null;
     }
@@ -188,20 +189,20 @@ export class WorldMap{
      */
     entitiesAt(x, y, z){
         const found = [];
-        for(const list of [this.players, this.entities])
+        for(const list of [this.#players, this.#entities])
             for(let i = 0; i < list.length; i++)
                 if(list[i] != null && list[i].contains(x, y, z)) found[found.length] = list[i];
         return found;
     }
     indexPlayer(id){
-        for(let i = 0; i < this.players.length; i++)
-            if(this.players[i] !== null && this.players[i].id === id)
+        for(let i = 0; i < this.#players.length; i++)
+            if(this.#players[i] !== null && this.#players[i].id === id)
                 return i;
         return -1;
     }
     indexEntity(id){
-        for(let i = 0; i < this.entities.length; i++)
-            if(this.entities[i] !== null && this.entities[i].id === id)
+        for(let i = 0; i < this.#entities.length; i++)
+            if(this.#entities[i] !== null && this.#entities[i].id === id)
                 return i;
         return -1;
     }
@@ -209,9 +210,9 @@ export class WorldMap{
         const index = this.indexPlayer(id);
         let entity = null
         if (index !== -1){
-            entity = this.players[index];
+            entity = this.#players[index];
             entity.worldMap = null;
-            this.players.splice(index, 1);
+            this.#players.splice(index, 1);
             this.#entityRevision++;
         }
         return entity;
@@ -220,9 +221,9 @@ export class WorldMap{
         const index = this.indexEntity(id);
         let entity = null
         if (index !== -1){
-            entity = this.entities[index];
+            entity = this.#entities[index];
             entity.worldMap = null;
-            this.entities.splice(index, 1);
+            this.#entities.splice(index, 1);
             this.#entityRevision++;
         }
         return entity;
@@ -232,26 +233,26 @@ export class WorldMap{
     addRoom(room){
         if (room !== null && (room instanceof Room)){
             if (room.id === "" || this.findRoom(room.id) !== null) throw new Error('room id "' + room.id + '" is empty or already used');
-            this.rooms[this.rooms.length] = room;
+            this.#rooms[this.#rooms.length] = room;
             this.#roomRevision++;
         }
     }
     findRooms(wx, wy, wz){
         const list = [];
-        for(let i = 0; i < this.rooms.length; i++)
-            if(this.rooms[i] !== null && this.rooms[i].contains(wx, wy, wz))
-                list[list.length] = this.rooms[i];
+        for(let i = 0; i < this.#rooms.length; i++)
+            if(this.#rooms[i] !== null && this.#rooms[i].contains(wx, wy, wz))
+                list[list.length] = this.#rooms[i];
         return list;
     } 
     findRoom(id){
-        for(let i = 0; i < this.rooms.length; i++)
-            if(this.rooms[i] !== null && this.rooms[i].id === id)
-                return this.rooms[i];
+        for(let i = 0; i < this.#rooms.length; i++)
+            if(this.#rooms[i] !== null && this.#rooms[i].id === id)
+                return this.#rooms[i];
         return null;
     }
     indexRoom(id){
-        for(let i = 0; i < this.rooms.length; i++)
-            if(this.rooms[i] !== null && this.rooms[i].id === id)
+        for(let i = 0; i < this.#rooms.length; i++)
+            if(this.#rooms[i] !== null && this.#rooms[i].id === id)
                 return i;
         return -1;
     }
@@ -259,14 +260,19 @@ export class WorldMap{
         const index = this.indexRoom(id);
         let room = null
         if (index !== -1){
-            room = this.rooms[index];
-            this.rooms.splice(index, 1);
+            room = this.#rooms[index];
+            this.#rooms.splice(index, 1);
             this.#roomRevision++;
         }
         return room;
     }
 
     // === INTERNE ===
+    /** Une copie figée de la liste : un push dessus lève une erreur au lieu de contourner la carte. */
+    #readOnly(list){
+        return Object.freeze(list.slice());
+    }
+
     /** Une grille vide aux dimensions données, sans toucher à la carte. */
     #newGrid(width, height, depth){
         const grid = new Array(width);
@@ -299,13 +305,13 @@ export class WorldMap{
         for(let x = 0; x < this.width; x++)
             for(let y = 0; y < this.height; y++)
                 for(let z = 0; z < this.depth; z++){
-                    const cube = this.cubes[x][y][z];
+                    const cube = this.#cubes[x][y][z];
                     if(cube !== null)
                         json.cubes[json.cubes.length] = cube.toJSON();
                     }
-        json.players = this.#toJsonList(this.players);
-        json.entities = this.#toJsonList(this.entities);
-        json.rooms = this.#toJsonList(this.rooms);
+        json.players = this.#toJsonList(this.#players);
+        json.entities = this.#toJsonList(this.#entities);
+        json.rooms = this.#toJsonList(this.#rooms);
         return json;
     }
 
