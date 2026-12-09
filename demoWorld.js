@@ -218,14 +218,14 @@ export class DemoWorld{
     }
 
     people(worldMap){
-        this.#spawnPlayer(worldMap, 20, 20, 0, { id:"heros",       sprite:"arcane_marche", width:1, height:2, canMove:true, canTarget:true });
-        this.#spawn(worldMap, 14, 2, 0,  { id:"villageois",  sprite:"villageois", width:1, height:2, canMove:true, canTarget:true });
-        this.#spawn(worldMap, 8,  7, 1,  { id:"guetteur",    sprite:"villageois", width:1, height:2, canMove:true, canTarget:true });
-        this.#spawn(worldMap, 2,  3, 0,  { id:"pecheur",     sprite:"villageois", width:1, height:2, canMove:true, canTarget:true });
-        this.#spawn(worldMap, 23, 16, 0, { id:"promeneur",   sprite:"villageois", width:1, height:2, canMove:true, canTarget:true });
-        this.#spawn(worldMap, 13, 29, 0, { id:"aubergiste",  sprite:"villageois", width:1, height:2, canMove:true, canTarget:true });
-        this.#spawn(worldMap, 16, 28, 2, { id:"etage",       sprite:"villageois", width:1, height:2, canMove:true, canTarget:true });
-        this.#spawn(worldMap, 14, 30, 4, { id:"combles",     sprite:"villageois", width:1, height:2, canMove:true, canTarget:true });
+        this.#spawnPlayer(worldMap, 20, 20, 0, { id:"heros",       sprite:"arcane_marche", width:1, height:2, canMove:true, canTarget:true, faction:"joueurs" });
+        this.#spawn(worldMap, 14, 2, 0,  { id:"villageois",  sprite:"villageois", width:1, height:2, canMove:true, canTarget:true, faction:"village" });
+        this.#spawn(worldMap, 8,  7, 1,  { id:"guetteur",    sprite:"villageois", width:1, height:2, canMove:true, canTarget:true, faction:"village" });
+        this.#spawn(worldMap, 2,  3, 0,  { id:"pecheur",     sprite:"villageois", width:1, height:2, canMove:true, canTarget:true, faction:"village" });
+        this.#spawn(worldMap, 23, 16, 0, { id:"promeneur",   sprite:"villageois", width:1, height:2, canMove:true, canTarget:true, faction:"village" });
+        this.#spawn(worldMap, 13, 29, 0, { id:"aubergiste",  sprite:"villageois", width:1, height:2, canMove:true, canTarget:true, faction:"village" });
+        this.#spawn(worldMap, 16, 28, 2, { id:"etage",       sprite:"villageois", width:1, height:2, canMove:true, canTarget:true, faction:"village" });
+        this.#spawn(worldMap, 14, 30, 4, { id:"combles",     sprite:"villageois", width:1, height:2, canMove:true, canTarget:true, faction:"village" });
     }
 
     /**

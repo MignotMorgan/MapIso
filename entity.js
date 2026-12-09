@@ -30,6 +30,7 @@ export class Entity{
     #canMove = false;
     #canTarget = false;
     #walkable = false;         // d'autres entités peuvent traverser ce volume
+    #faction = "";             // le camp : même camp, on se traverse ; camps différents, on se bloque. Vide : walkable décide
     #worldMap = null;          // carte d'appartenance (pathfinding, collisions)
     #entityMove = null;
     #sprite = null;            // sprite / animation courante
@@ -63,6 +64,8 @@ export class Entity{
     set canTarget(value){ this.#canTarget = value; }
     get walkable(){ return this.#walkable; }
     set walkable(value){ this.#walkable = value; }
+    get faction(){ return this.#faction; }
+    set faction(value){ this.#faction = value; }
     get worldMap(){ return this.#worldMap; }
     set worldMap(value){ this.#worldMap = value; }
     get entityMove(){ return this.#entityMove; }
@@ -157,6 +160,7 @@ export class Entity{
         json.canMove = this.canMove;
         json.canTarget = this.canTarget;
         json.walkable = this.walkable;
+        json.faction = this.faction;
         json.sprite = this.sprite;
         json.spriteStand = this.spriteStand;
         json.spriteAnimated = this.spriteAnimated;
@@ -181,6 +185,7 @@ export class Entity{
         if( json.canMove != null ) this.canMove = json.canMove;
         if( json.canTarget != null ) this.canTarget = json.canTarget;
         if( json.walkable != null ) this.walkable = json.walkable;
+        if( json.faction != null ) this.faction = json.faction;
         if( json.sprite != null ) this.sprite = json.sprite;
         if( json.spriteStand != null ) this.spriteStand = json.spriteStand;
         if( json.spriteAnimated != null ) this.spriteAnimated = json.spriteAnimated;
@@ -202,6 +207,7 @@ export class Entity{
         Check.boolean(json.canMove, { label: label + ' canMove' });
         Check.boolean(json.canTarget, { label: label + ' canTarget' });
         Check.boolean(json.walkable, { label: label + ' walkable' });
+        Check.text(json.faction, { label: label + ' faction' });
         Check.text(json.sprite, { label: label + ' sprite' });
         Check.text(json.spriteStand, { label: label + ' spriteStand' });
         Check.boolean(json.spriteAnimated, { label: label + ' spriteAnimated' });
