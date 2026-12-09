@@ -1,5 +1,6 @@
 import { FactoryWorld } from './factoryWorld.js';
 import { Adjustment, Location } from './point.js';
+import { Check } from './check.js';
 import { EntityMove, Direction } from './entityMove.js';
 
 /**
@@ -167,16 +168,14 @@ export class Entity{
      * puis ses champs.
      */
     fromJSON(json){
+        this.#check(json);
         if( json.id != null ) this.id = json.id;
         if( json.x != null ) this.location.x = json.x;
         if( json.y != null ) this.location.y = json.y;
         if( json.z != null ) this.location.z = json.z;
         if( json.width != null ) this.width = json.width;
         if( json.height != null ) this.height = json.height;
-        if( json.adjustment != null ){
-            Adjustment.check(json.adjustment, { label: 'entity "' + this.id + '" adjustment' });
-            this.adjustment.fromJSON(json.adjustment);
-        }
+        if( json.adjustment != null ) this.adjustment.fromJSON(json.adjustment);
         if( json.direction != null ) this.direction = json.direction;
         if( json.canMove != null ) this.canMove = json.canMove;
         if( json.canTarget != null ) this.canTarget = json.canTarget;
@@ -185,5 +184,29 @@ export class Entity{
         if( json.spriteStand != null ) this.spriteStand = json.spriteStand;
         if( json.spriteAnimated != null ) this.spriteAnimated = json.spriteAnimated;
         if( this.canMove && json.entityMove != null ) this.entityMove.fromJSON(json.entityMove);
+    }
+
+    /**
+     * Vérifie tout le JSON avant d'écrire : une valeur fautive laisse l'entité intacte.
+     * Le trajet est lu à blanc dans un EntityMove neuf, qui fait ses propres vérifications.
+     */
+    #check(json){
+        const label = 'entity "' + (json.id ?? this.id) + '"';
+        Check.text(json.id, { label: label + ' id' });
+        Location.check({ x: json.x, y: json.y, z: json.z }, { integer: true, label });
+        Check.number(json.width, { integer: true, min: 1, label: label + ' width' });
+        Check.number(json.height, { integer: true, min: 1, label: label + ' height' });
+        if( json.adjustment != null ) Adjustment.check(json.adjustment, { label: label + ' adjustment' });
+        Check.oneOf(json.direction, Object.values(Direction), { label: label + ' direction' });
+        Check.boolean(json.canMove, { label: label + ' canMove' });
+        Check.boolean(json.canTarget, { label: label + ' canTarget' });
+        Check.boolean(json.walkable, { label: label + ' walkable' });
+        Check.text(json.sprite, { label: label + ' sprite' });
+        Check.text(json.spriteStand, { label: label + ' spriteStand' });
+        Check.boolean(json.spriteAnimated, { label: label + ' spriteAnimated' });
+        if( json.entityMove != null ){
+            try { FactoryWorld.instance.create({ type: EntityMove.type }).fromJSON(json.entityMove); }
+            catch(error){ throw new Error(label + ' ' + error.message); }
+        }
     }
 }

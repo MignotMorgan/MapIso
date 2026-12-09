@@ -1,3 +1,6 @@
+import { Check } from './check.js';
+import { Location } from './point.js';
+
 /**
  * Une pièce du monde : un pavé de cubes aligné sur les axes.
  *
@@ -75,6 +78,7 @@ export class Room{
     }
 
     fromJSON(json){
+        this.#check(json);
         if( json.id != null ) this.id = json.id;
         if( json.x != null ) this.x = json.x;
         if( json.y != null ) this.y = json.y;
@@ -82,5 +86,15 @@ export class Room{
         if( json.width != null ) this.width = json.width;
         if( json.height != null ) this.height = json.height;
         if( json.depth != null ) this.depth = json.depth;
+    }
+
+    /** Vérifie tout le JSON avant d'écrire : une valeur fautive laisse la pièce intacte. */
+    #check(json){
+        const label = 'room "' + (json.id ?? this.id) + '"';
+        Check.text(json.id, { label: label + ' id' });
+        Location.check({ x: json.x, y: json.y, z: json.z }, { integer: true, label });
+        Check.number(json.width, { integer: true, min: 1, label: label + ' width' });
+        Check.number(json.height, { integer: true, min: 1, label: label + ' height' });
+        Check.number(json.depth, { integer: true, min: 1, label: label + ' depth' });
     }
 }

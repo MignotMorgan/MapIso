@@ -1,4 +1,5 @@
 import { Point, Adjustment, Location } from './point.js';
+import { Check } from './check.js';
 
 /**
  * Les huit orientations du voisinage d'une case, dans l'ordre qu'attendent les
@@ -255,15 +256,28 @@ export class EntityMove{
     static empty(){ return new EntityMove(); }
 
     fromJSON(json){
+        this.#check(json);
         if( json.id != null ) this.id = json.id;
         if( json.path != null ) this.path = json.path.map(point => new Location().fromJSON(point));
         if( json.speed != null ) this.speed = json.speed;
         if( json.index != null ) this.index = json.index;
         if( json.step != null ) this.step = json.step;
         if( json.sprite != null ) this.sprite = json.sprite;
-        if( json.adjustment != null ){
-            Adjustment.check(json.adjustment, { label: 'entityMove adjustment' });
-            this.adjustment = new Adjustment().fromJSON(json.adjustment);
+        if( json.adjustment != null ) this.adjustment = new Adjustment().fromJSON(json.adjustment);
+    }
+
+    /** Vérifie tout le JSON avant d'écrire : une valeur fautive laisse le trajet intact. */
+    #check(json){
+        const label = 'entityMove';
+        Check.number(json.id, { label: label + ' id' });
+        if( json.path != null ){
+            if(!Array.isArray(json.path)) throw new Error(label + ' path must be a list: ' + Check.show(json.path));
+            json.path.forEach((point, i) => Location.check(point, { integer: true, label: label + ' path[' + i + ']' }));
         }
+        Check.number(json.speed, { min: 0, label: label + ' speed' });
+        Check.number(json.index, { integer: true, min: 0, label: label + ' index' });
+        Check.number(json.step, { min: 0, label: label + ' step' });
+        Check.text(json.sprite, { label: label + ' sprite' });
+        if( json.adjustment != null ) Adjustment.check(json.adjustment, { label: label + ' adjustment' });
     }
 }

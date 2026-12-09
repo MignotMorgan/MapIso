@@ -1,3 +1,6 @@
+import { Check } from './check.js';
+import { Location } from './point.js';
+
 export class Cube{
 
     static type = "Cube";
@@ -69,6 +72,7 @@ export class Cube{
     }
 
     fromJSON(json){
+        this.#check(json);
         if( json.x != null ) this.x = json.x;
         if( json.y != null ) this.y = json.y;
         if( json.z != null ) this.z = json.z;
@@ -81,5 +85,20 @@ export class Cube{
         if( json.westOpen != null ) this.westOpen = json.westOpen;
         if( json.floorOpen != null ) this.floorOpen = json.floorOpen;
         if( json.walkable != null ) this.walkable = json.walkable;
+    }
+
+    /** Vérifie tout le JSON avant d'écrire : une valeur fautive laisse le cube intact. */
+    #check(json){
+        const label = 'cube';
+        Location.check({ x: json.x, y: json.y, z: json.z }, { integer: true, label });
+        Check.number(json.speed, { min: 0, label: label + ' speed' });
+        Check.texts(json.floors, { label: label + ' floors' });
+        Check.texts(json.north, { label: label + ' north' });
+        Check.texts(json.west, { label: label + ' west' });
+        Check.texts(json.volumes, { label: label + ' volumes' });
+        Check.boolean(json.northOpen, { label: label + ' northOpen' });
+        Check.boolean(json.westOpen, { label: label + ' westOpen' });
+        Check.boolean(json.floorOpen, { label: label + ' floorOpen' });
+        Check.boolean(json.walkable, { label: label + ' walkable' });
     }
 }
