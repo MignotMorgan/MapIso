@@ -47,7 +47,7 @@ export class DemoWorld{
             { type:"AnimColor", name:"rocher",     color:"#6d7378" },
             // Marche en 8 directions : 8 images par ligne, une ligne par direction,
             // dans l'ordre par défaut d'AnimListDirection (de face, puis sens horaire).
-            { type:"AnimTemplate", name:"arcane", url:"./Images/arcane_walk_8x8.png", column:8, row:8 },
+            { type:"AnimTemplate", name:"arcane", url:"./Images/arcane3d_walk.png", column:8, row:8 },
             { type:"AnimListDirection", name:"arcane_marche", names:["arcane"], column:8, row:8 }
         ]);
     }
