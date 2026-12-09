@@ -56,6 +56,22 @@ export class Point{
         const v = json ?? {};
         return this.set(v.x ?? 0, v.y ?? 0);
     }
+
+    /**
+     * Vérifie des coordonnées venues d'un JSON, avant d'en faire un point.
+     * Lève une erreur si la valeur est absente, ou si x ou y est présent sans
+     * être un nombre fini. Une clé absente reste permise : elle vaut 0.
+     * integer : exige en plus des entiers (une case du monde).
+     * label : le nom de l'élément vérifié, repris dans le message.
+     * Le message montre un texte entre guillemets : "3" n'est pas le nombre 3.
+     */
+    static check(value, { integer = false, label = 'point' } = {}){
+        if(value == null) throw new Error(label + ' is empty');
+        const valid = v => v == null || (integer ? Number.isInteger(v) : Number.isFinite(v));
+        const text = v => typeof v === 'string' ? '"' + v + '"' : String(v);
+        if(!valid(value.x) || !valid(value.y))
+            throw new Error(label + ' must use ' + (integer ? 'whole cells' : 'finite numbers') + ': ' + text(value.x) + ', ' + text(value.y));
+    }
 }
 
 /**
@@ -100,6 +116,18 @@ export class Location extends Point{
         super.fromJSON(json);
         this.#z = json instanceof Location ? json.z : (json ?? {}).z ?? 0;
         return this;
+    }
+
+    /**
+     * Comme Point.check, avec z en plus, soumis à la même règle. La vérification
+     * est faite ici en entier, pour que le message montre toujours x, y et z.
+     */
+    static check(value, { integer = false, label = 'location' } = {}){
+        if(value == null) throw new Error(label + ' is empty');
+        const valid = v => v == null || (integer ? Number.isInteger(v) : Number.isFinite(v));
+        const text = v => typeof v === 'string' ? '"' + v + '"' : String(v);
+        if(!valid(value.x) || !valid(value.y) || !valid(value.z))
+            throw new Error(label + ' must use ' + (integer ? 'whole cells' : 'finite numbers') + ': ' + text(value.x) + ', ' + text(value.y) + ', ' + text(value.z));
     }
 }
 
