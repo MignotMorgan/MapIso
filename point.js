@@ -61,16 +61,23 @@ export class Point{
      * Vérifie des coordonnées venues d'un JSON, avant d'en faire un point.
      * Lève une erreur si la valeur est absente, ou si x ou y est présent sans
      * être un nombre fini. Une clé absente reste permise : elle vaut 0.
-     * integer : exige en plus des entiers (une case du monde).
+     * integer : exige en plus des entiers (une case du monde, une taille).
+     * min, max : bornes incluses, facultatives (min: 1 pour une taille).
      * label : le nom de l'élément vérifié, repris dans le message.
-     * Le message montre un texte entre guillemets : "3" n'est pas le nombre 3.
+     * Le message décrit la règle demandée, et montre un texte entre
+     * guillemets : "3" n'est pas le nombre 3.
      */
-    static check(value, { integer = false, label = 'point' } = {}){
+    static check(value, { integer = false, min = null, max = null, label = 'point' } = {}){
         if(value == null) throw new Error(label + ' is empty');
-        const valid = v => v == null || (integer ? Number.isInteger(v) : Number.isFinite(v));
+        const valid = v => v == null || ((integer ? Number.isInteger(v) : Number.isFinite(v))
+            && (min == null || v >= min) && (max == null || v <= max));
         const text = v => typeof v === 'string' ? '"' + v + '"' : String(v);
+        const rule = (integer ? 'whole numbers' : 'finite numbers')
+            + (min != null && max != null ? ' from ' + min + ' to ' + max
+            : min != null ? ' of at least ' + min
+            : max != null ? ' of at most ' + max : '');
         if(!valid(value.x) || !valid(value.y))
-            throw new Error(label + ' must use ' + (integer ? 'whole cells' : 'finite numbers') + ': ' + text(value.x) + ', ' + text(value.y));
+            throw new Error(label + ' must use ' + rule + ': ' + text(value.x) + ', ' + text(value.y));
     }
 }
 
@@ -122,12 +129,17 @@ export class Location extends Point{
      * Comme Point.check, avec z en plus, soumis à la même règle. La vérification
      * est faite ici en entier, pour que le message montre toujours x, y et z.
      */
-    static check(value, { integer = false, label = 'location' } = {}){
+    static check(value, { integer = false, min = null, max = null, label = 'location' } = {}){
         if(value == null) throw new Error(label + ' is empty');
-        const valid = v => v == null || (integer ? Number.isInteger(v) : Number.isFinite(v));
+        const valid = v => v == null || ((integer ? Number.isInteger(v) : Number.isFinite(v))
+            && (min == null || v >= min) && (max == null || v <= max));
         const text = v => typeof v === 'string' ? '"' + v + '"' : String(v);
+        const rule = (integer ? 'whole numbers' : 'finite numbers')
+            + (min != null && max != null ? ' from ' + min + ' to ' + max
+            : min != null ? ' of at least ' + min
+            : max != null ? ' of at most ' + max : '');
         if(!valid(value.x) || !valid(value.y) || !valid(value.z))
-            throw new Error(label + ' must use ' + (integer ? 'whole cells' : 'finite numbers') + ': ' + text(value.x) + ', ' + text(value.y) + ', ' + text(value.z));
+            throw new Error(label + ' must use ' + rule + ': ' + text(value.x) + ', ' + text(value.y) + ', ' + text(value.z));
     }
 }
 

@@ -3,6 +3,7 @@ import { Cube } from './cube.js';
 import { Entity } from './entity.js';
 import { Pathfinding } from './pathfinding.js';
 import { Room } from './room.js';
+import { Location } from './point.js';
 
 export class WorldMap{
 
@@ -137,7 +138,7 @@ export class WorldMap{
     addPlayer(entity){
         if (entity !== null && (entity instanceof Entity)){
             if (entity.id === "" || this.findEntity(entity.id) !== null) throw new Error('entity id "' + entity.id + '" is empty or already used');
-            this.#checkPosition(entity);
+            Location.check(entity, { integer: true, label: 'entity "' + entity.id + '"' });
             entity.worldMap = this;
             this.players[this.players.length] = entity;
             this.#entityRevision++;
@@ -146,7 +147,7 @@ export class WorldMap{
     addEntity(entity){
         if (entity !== null && (entity instanceof Entity)){
             if (entity.id === "" || this.findEntity(entity.id) !== null) throw new Error('entity id "' + entity.id + '" is empty or already used');
-            this.#checkPosition(entity);
+            Location.check(entity, { integer: true, label: 'entity "' + entity.id + '"' });
             entity.worldMap = this;
             this.entities[this.entities.length] = entity;
             this.#entityRevision++;
@@ -258,25 +259,23 @@ export class WorldMap{
     }
 
     // === INTERNE ===
-    #emptyGrid(){
-        this.#revision++;
-        this.#cubes = new Array(this.width);
-        for(let x = 0; x < this.width; x++)
-        {
-            this.cubes[x] = new Array(this.height);
-            for(let y = 0; y < this.height; y++)
-                this.cubes[x][y] = new Array(this.depth).fill(null);
-        };
+    /** Une grille vide aux dimensions données, sans toucher à la carte. */
+    #newGrid(width, height, depth){
+        const grid = new Array(width);
+        for(let x = 0; x < width; x++){
+            grid[x] = new Array(height);
+            for(let y = 0; y < height; y++)
+                grid[x][y] = new Array(depth).fill(null);
+        }
+        return grid;
     }
 
-    /** Recrée la grille aux dimensions courantes : les cubes encore dans la carte sont conservés. */
-    #resizeGrid(){
-        const cubes = this.cubes;
-        this.#emptyGrid();
-        for(let x = 0; x < cubes.length; x++)
-            for(let y = 0; y < cubes[x].length; y++)
-                for(let z = 0; z < cubes[x][y].length; z++)
-                    this.addCube(cubes[x][y][z]);
+    /** Comme contains, pour des dimensions qui ne sont pas encore celles de la carte. */
+    #inside(x, y, z, width, height, depth){
+        return Number.isInteger(x) && Number.isInteger(y) && Number.isInteger(z)
+            && 0 <= x && x < width
+            && 0 <= y && y < height
+            && 0 <= z && z < depth;
     }
 
     // === SAUVEGARDE ===
@@ -302,61 +301,145 @@ export class WorldMap{
         return json;
     }
 
+    /**
+     * Charge tout ou rien, en trois temps :
+     *   1. vérifier ce qui se lit sans rien construire ;
+     *   2. construire la grille et les listes à part, sans toucher à la carte ;
+     *   3. tout est bon : remplacer d'un coup.
+     * Une erreur, à n'importe quelle étape, laisse la carte telle qu'elle était.
+     * Ce qui sort de la grille, ou n'a pas le bon type, est refusé avec un
+     * message qui nomme l'élément fautif (cubes[3], players[0]...).
+     * Réduire les dimensions sans donner de cubes écarte ceux qui sortent.
+     */
     fromJSON(json){
-        // Tout est vérifié avant d'écrire : une erreur ne laisse pas une carte à moitié chargée.
-        this.#checkSize('width', json.width);
-        this.#checkSize('height', json.height);
-        this.#checkSize('depth', json.depth);
-        const cells = (json.width ?? this.width) * (json.height ?? this.height) * (json.depth ?? this.depth);
+        // 1. Vérifier.
+        Location.check({ x: json.width, y: json.height, z: json.depth }, { integer: true, min: 1, label: 'WorldMap size' });
+        const width = json.width ?? this.width;
+        const height = json.height ?? this.height;
+        const depth = json.depth ?? this.depth;
+        const cells = width * height * depth;
         if(cells > WorldMap.maxCells) throw new Error('WorldMap has too many cells: ' + cells + ' (maximum ' + WorldMap.maxCells + ')');
-        this.#checkPositions(json.cubes);
-        this.#checkPositions(json.players);
-        this.#checkPositions(json.entities);
+        this.#checkPositions('cubes', json.cubes);
+        this.#checkPositions('players', json.players);
+        this.#checkPositions('entities', json.entities);
+        if(json.rooms != null && !Array.isArray(json.rooms)) throw new Error('rooms must be a list');
 
-        let grid = false;
-        if (json.version != null) this.#version = json.version;
+        // 2. Construire à part.
+        const resized = width !== this.width || height !== this.height || depth !== this.depth;
+        let cubes = this.#cubes;
+        if(json.cubes != null) cubes = this.#readCubes(json.cubes, width, height, depth);
+        else if(resized) cubes = this.#keepCubes(width, height, depth);
+        const players = json.players != null ? this.#readEntities('players', json.players, width, height, depth) : this.#players;
+        const entities = json.entities != null ? this.#readEntities('entities', json.entities, width, height, depth) : this.#entities;
+        const rooms = json.rooms != null ? this.#readRooms(json.rooms) : this.#rooms;
+        this.#checkIds(players, entities);
+
+        // 3. Remplacer d'un coup.
+        if( json.version != null ) this.#version = json.version;
         if( json.name != null ) this.name = json.name;
-        if( json.width != null ){grid = true; this.#width = json.width;}
-        if( json.height != null ){grid = true; this.#height = json.height;}
-        if( json.depth != null ){grid = true; this.#depth = json.depth;}
-        if( json.cubes != null ){
-             this.#emptyGrid();
-            for(let i = 0; i < json.cubes.length; i++) this.addCube(FactoryWorld.instance.create(json.cubes[i]));
+        this.#width = width;
+        this.#height = height;
+        this.#depth = depth;
+        if(cubes !== this.#cubes){
+            this.#cubes = cubes;
+            this.#revision++;
         }
-        else if (grid) this.#resizeGrid();
-        if( json.players != null ){
-            this.#players = [];
+        if(players !== this.#players || entities !== this.#entities){
+            this.#players = players;
+            this.#entities = entities;
+            for(let i = 0; i < players.length; i++) players[i].worldMap = this;
+            for(let i = 0; i < entities.length; i++) entities[i].worldMap = this;
             this.#entityRevision++;
-            for(let i = 0; i < json.players.length; i++) this.addPlayer(FactoryWorld.instance.create(json.players[i]));
         }
-        if( json.entities != null ){
-            this.#entities = [];
-            this.#entityRevision++;
-            for(let i = 0; i < json.entities.length; i++) this.addEntity(FactoryWorld.instance.create(json.entities[i]));
-        }
-        if( json.rooms != null ){
-            this.#rooms = [];
+        if(rooms !== this.#rooms){
+            this.#rooms = rooms;
             this.#roomRevision++;
-            for(let i = 0; i < json.rooms.length; i++) this.addRoom(FactoryWorld.instance.create(json.rooms[i]));
         }
+    }
+
+    /** Crée un objet du document ; une erreur dit quel élément l'a causée. */
+    #create(item, label){
+        let created = null;
+        try { created = FactoryWorld.instance.create(item); }
+        catch(error){ throw new Error(label + ': ' + error.message, { cause: error }); }
+        if(created === null) throw new Error(label + ' has no type');
+        return created;
+    }
+
+    /** Les cubes du document dans une grille neuve : hors de la grille, mauvais type ou case déjà prise sont refusés. */
+    #readCubes(list, width, height, depth){
+        const grid = this.#newGrid(width, height, depth);
+        for(let i = 0; i < list.length; i++){
+            const label = 'cubes[' + i + ']';
+            const cube = this.#create(list[i], label);
+            if(!(cube instanceof Cube)) throw new Error(label + ' is not a Cube: ' + list[i].type);
+            const where = cube.x + ', ' + cube.y + ', ' + cube.z;
+            if(!this.#inside(cube.x, cube.y, cube.z, width, height, depth)) throw new Error(label + ' is outside the map: ' + where);
+            if(grid[cube.x][cube.y][cube.z] !== null) throw new Error(label + ' is on a cell already used: ' + where);
+            grid[cube.x][cube.y][cube.z] = cube;
+        }
+        return grid;
+    }
+
+    /** Les cubes actuels dans une grille aux nouvelles dimensions ; ceux qui sortent sont écartés. */
+    #keepCubes(width, height, depth){
+        const grid = this.#newGrid(width, height, depth);
+        const cubes = this.#cubes;
+        for(let x = 0; x < cubes.length; x++)
+            for(let y = 0; y < cubes[x].length; y++)
+                for(let z = 0; z < cubes[x][y].length; z++){
+                    const cube = cubes[x][y][z];
+                    if(cube != null && this.#inside(cube.x, cube.y, cube.z, width, height, depth))
+                        grid[cube.x][cube.y][cube.z] = cube;
+                }
+        return grid;
+    }
+
+    /** Les joueurs ou les entités du document : il faut une Entity, dans la grille. */
+    #readEntities(name, list, width, height, depth){
+        const read = [];
+        for(let i = 0; i < list.length; i++){
+            const label = name + '[' + i + ']';
+            const entity = this.#create(list[i], label);
+            if(!(entity instanceof Entity)) throw new Error(label + ' is not an Entity: ' + list[i].type);
+            if(!this.#inside(entity.x, entity.y, entity.z, width, height, depth))
+                throw new Error(label + ' is outside the map: ' + entity.x + ', ' + entity.y + ', ' + entity.z);
+            read[read.length] = entity;
+        }
+        return read;
+    }
+
+    /** Les ids des joueurs et des entités : non vides, et uniques entre les deux listes. */
+    #checkIds(players, entities){
+        const ids = new Set();
+        const all = players.concat(entities);
+        for(let i = 0; i < all.length; i++){
+            const id = all[i].id;
+            if(id === "" || ids.has(id)) throw new Error('entity id "' + id + '" is empty or already used');
+            ids.add(id);
+        }
+    }
+
+    /** Les pièces du document : il faut une Room, avec un id non vide et unique. */
+    #readRooms(list){
+        const read = [];
+        const ids = new Set();
+        for(let i = 0; i < list.length; i++){
+            const label = 'rooms[' + i + ']';
+            const room = this.#create(list[i], label);
+            if(!(room instanceof Room)) throw new Error(label + ' is not a Room: ' + list[i].type);
+            if(room.id === "" || ids.has(room.id)) throw new Error('room id "' + room.id + '" is empty or already used');
+            ids.add(room.id);
+            read[read.length] = room;
+        }
+        return read;
     }
     
-    #checkSize(name, value){
-        if(value != null && !(Number.isInteger(value) && value > 0))
-            throw new Error('WorldMap ' + name + ' must be a positive integer: ' + value);
-    }
-
-    #checkPositions(list){
+    /** Une liste du document : chaque élément présent, en cases entières. */
+    #checkPositions(name, list){
         if(list == null) return;
-        for(let i = 0; i < list.length; i++) this.#checkPosition(list[i]);
-    }
-
-    /** Le monde se compte en cases entières. Une clé absente vaut 0 : elle reste permise. */
-    #checkPosition(item){
-        if((item.x != null && !Number.isInteger(item.x))
-            || (item.y != null && !Number.isInteger(item.y))
-            || (item.z != null && !Number.isInteger(item.z)))
-            throw new Error('position must use whole cells: ' + item.x + ', ' + item.y + ', ' + item.z);
+        if(!Array.isArray(list)) throw new Error(name + ' must be a list');
+        for(let i = 0; i < list.length; i++) Location.check(list[i], { integer: true, label: name + '[' + i + ']' });
     }
 
     #toJsonList(list){
