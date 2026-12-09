@@ -10,7 +10,7 @@ export class Register {
 
     get(type) {
         const value = this.#types.get(type);
-        if(typeof value !== "function") throw new Error(type + ' not registered: call FactoryWorld.instance.register(YourClass) in main.js before creating it');
+        if(typeof value !== "function") throw new Error(type + ' not registered: call FactoryWorld.instance.register(YourClass) before creating it');
         return value;
     }
 
