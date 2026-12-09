@@ -52,6 +52,10 @@ export class MapView extends Control{
     #caseCountMin = 6;
     #caseCountMax = 45;
     #modified = false;
+    //lastRow : la dernière rangée (x + y) de la grille, calculée d'après la hauteur de la vue
+    #lastRow = 0;
+    //built : la taille de la vue quand la grille a été faite ; si elle change, la grille est refaite
+    #built = {width:NaN, height:NaN};
     //cases : Tableau des cases 3D visibles à l'écran
     #cases = [];
     //casesByKey : les mêmes cases, rangées par coordonnées pour que findCase réponde sans parcourir le tableau
@@ -90,7 +94,7 @@ export class MapView extends Control{
      */
     tick(){
         super.tick();
-        if(this.#modified)
+        if(this.#modified || this.#resized())
             this.rebuild();
 
         this.#refreshRooms();
@@ -209,6 +213,8 @@ export class MapView extends Control{
     get panState(){ return this.#panState; }
     get sizeCase(){ return this.#sizeCase; }
     get caseCount(){ return this.#caseCount; }
+    /** La dernière rangée (x + y) de la grille : assez pour couvrir toute la hauteur de la vue. */
+    get lastRow(){ return this.#lastRow; }
     set caseCount(value){ this.#caseCount = this.#setCaseCount(value); }
 
     get cases(){ return this.#cases; }
@@ -249,6 +255,9 @@ export class MapView extends Control{
         const before = this.#sizeCase;
         this.#sizeCase = this.sizeCaseFrame();
         if(before > 0) this.#zoomOnCenter(before, this.#sizeCase);
+        const origin = this.origin();
+        this.#built.width = origin.width;
+        this.#built.height = origin.height;
         this.createCases();
         this.#modified = false;
         this.#createCubes = true;
@@ -265,6 +274,23 @@ export class MapView extends Control{
         this.invalidate();
         if(!Number.isFinite(value)) return this.#caseCount;
         return Math.min(this.#caseCountMax, Math.max(this.#caseCountMin, Math.round(value)));
+    }
+    /** Vrai si la vue a changé de taille depuis la dernière grille, même sans invalidate(). */
+    #resized(){
+        const origin = this.origin();
+        return origin.width !== this.#built.width || origin.height !== this.#built.height;
+    }
+    /**
+     * La dernière rangée qui peut encore se voir en bas de la vue. Une rangée
+     * descend d'une demi-case : il en faut 2 × hauteur / sizeCase, plus deux.
+     * Le pan replié remonte la grille d'une demi-case au plus (une rangée), et
+     * un volume ou un mur dépasse d'une case au-dessus de son losange (deux
+     * rangées, dont une déjà couverte par le losange lui-même).
+     */
+    #lastRowFor(height){
+        if(!(this.#sizeCase > 0)) return 0;
+        // - 1e-9 absorbe l'arrondi : 2 × 500 / (1000 / 60) ne doit pas donner 61.
+        return Math.max(0, Math.ceil(2 * height / this.#sizeCase - 1e-9)) + 2;
     }
     /**
      * Garde au centre de la vue le point qu'on y voyait. Tout point de l'écran
@@ -299,13 +325,20 @@ export class MapView extends Control{
     screenFromCase(cx, cy){ return this.#projector.screenFromCase(cx, cy); }
     caseFromLocation(wx, wy, wz){ return this.#projector.caseFromLocation(wx, wy, wz); }
     screenFromLocation(wx, wy, wz){ return this.#projector.screenFromLocation(wx, wy, wz); }
+    /**
+     * La grille des cases de la vue : les colonnes (x - y) vont de -2 à
+     * 2 × caseCount et couvrent la largeur ; les rangées (x + y) vont de -2
+     * à lastRow et couvrent la hauteur, quelle que soit la forme de la vue.
+     */
     createCases(){
-        const maxCases = this.caseCount*2;
+        const lastColumn = this.caseCount*2;
+        const lastRow = this.#lastRowFor(this.origin().height);
+        this.#lastRow = lastRow;
+        const limit = Math.max(lastColumn, lastRow) + 2;
         this.#cases = [];
-        for(let x = -maxCases; x <= maxCases; x++){
-            for(let y = -maxCases; y <= maxCases; y++){
-                const manhattan = Math.abs(x)+Math.abs(y);
-                if(x - y >= -2 && x + y >= -2 && manhattan <= maxCases){
+        for(let x = -limit; x <= limit; x++){
+            for(let y = -limit; y <= limit; y++){
+                if(x - y >= -2 && x + y >= -2 && x - y <= lastColumn && x + y <= lastRow){
                     const c = this.newCase(x, y);
                     this.cases.push(c);
                 }

@@ -197,52 +197,31 @@ export class DrawMapView extends Draw {
             entityDraw.animState);
     }
     /**
-     * Grille iso : 4 familles de droites, comme avant.
-     * Le losange des cases n'est plus calé sur (0,0) : createCases garde
-     * x-y >= -2, x+y >= -2, |x|+|y| <= caseCount*2. Les extrémités suivent.
+     * Grille iso : le contour de chaque case de la vue. On parcourt les cases
+     * de createCases, pour ne pas recopier leurs bornes (elles suivent la
+     * hauteur de la vue).
      */
     drawGrid(){
         const paint = this.Paint;
         const mapview = this.control;
-        const pad = 2;
-        const last = mapview.caseCount - 1;
-        const maxCases = (mapview.caseCount * 2) - 1 + pad;
+        const sizeCase = mapview.sizeCase;
+        const cases = mapview.cases;
         const color = "#043296ff";
         const lineWidth = 2;
 
-        for(let x = 0; x <= last + pad; x++){
-            let from = mapview.screenFromCase(x - pad, 0 - x);
-            let to = mapview.screenFromCase(maxCases - x, 0 - x);
-            paint.drawLine(from.x, from.y, to.x, to.y, color, lineWidth);
-
-            from = mapview.screenFromCase(x - pad, x + 1);
-            to = mapview.screenFromCase(maxCases - x, x + 1);
-            paint.drawLine(from.x, from.y, to.x, to.y, color, lineWidth);
-
-            from = mapview.screenFromCase(x - pad, 0 - x);
-            to = mapview.screenFromCase(x - pad, x + 1);
-            paint.drawLine(from.x, from.y, to.x, to.y, color, lineWidth);
-
-            from = mapview.screenFromCase(last + x + 1, 0 - (last + pad - x));
-            to = mapview.screenFromCase(last + x + 1, last + pad + 1 - x);
-            paint.drawLine(from.x, from.y, to.x, to.y, color, lineWidth);
-        }
+        for(let i = 0; i < cases.length; i++)
+            paint.strokeLosange(cases[i].screen.x, cases[i].screen.y, sizeCase, color, lineWidth);
     }
     drawCaseNumbers(){
         const mapview = this.control;
         const paint = this.Paint;
         const sizeCase = mapview.sizeCase;
-        const maxCases = (mapview.caseCount*2);
+        const cases = mapview.cases;
         const font = { family: "Arial", size: 10, style: "bold", color: "#000" };
-        
-        for(let x = -maxCases; x <= maxCases; x++){
-            for(let y = -maxCases; y <= maxCases; y++){
-                const screen = mapview.screenFromCase(x, y);
-                const manhattan = Math.abs(x)+Math.abs(y);
-                if(x - y >= -2 && x + y >= -2 && manhattan <= maxCases){
-                    paint.drawText(screen.x-sizeCase/4, screen.y+sizeCase/2, `${x},${y}`, font);
-                }
-            }
+
+        for(let i = 0; i < cases.length; i++){
+            const c = cases[i];
+            paint.drawText(c.screen.x-sizeCase/4, c.screen.y+sizeCase/2, `${c.x},${c.y}`, font);
         }
     }
     /**
