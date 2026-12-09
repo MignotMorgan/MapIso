@@ -53,9 +53,16 @@ export class PathNode{
  * Usage : new Pathfinding(x, y, z, worldMap).moveTo(entity, destX, destY, destZ)
  * Le trajet est écrit dans entity.entityMove.path.
  *
- * worldMap doit exposer findCube(x, y, z) et blocked(x, y, z, entity) — c'est tout. Le moteur ignore donc
+ * worldMap doit exposer findCube(x, y, z) et entitiesAt(x, y, z) — c'est tout. Le moteur ignore donc
  * comment la carte range ses cubes, ce qui la rend remplaçable (une carte
- * unique aujourd'hui, un assemblage de cartes plus tard).
+ * unique aujourd'hui, un assemblage de cartes plus tard). La carte dit qui
+ * est où ; c'est ici que l'on décide qui passe.
+ *
+ * Règle de passage entre deux entités (le marcheur et une autre) :
+ * - si toutes deux ont un camp (faction), même camp : on passe ; camps différents : bloqué ;
+ * - sinon, c'est le walkable de l'autre qui décide.
+ * Plusieurs entités peuvent donc partager une case. Le marcheur occupe toute
+ * sa hauteur : chaque étage de son volume est vérifié.
  */
 export class Pathfinding{
 
@@ -101,10 +108,46 @@ export class Pathfinding{
         return this.#worldMap.findCube(wx, wy, wz);
     }
 
-    /** Une autre entité barre-t-elle cette case ? C'est la carte qui sait, on lui demande. */
+    /**
+     * Une autre entité empêche-t-elle le marcheur d'occuper cette case ?
+     * La carte dit qui s'y trouve, à chaque étage du volume du marcheur ;
+     * la règle de passage décide.
+     */
     blocked(wx, wy, wz, entity = null){
         if(this.#worldMap === null) return false;
-        return this.#worldMap.blocked(wx, wy, wz, entity);
+        const height = entity === null ? 1 : entity.height;
+        for(let z = wz; z < wz + height; z++){
+            const others = this.#worldMap.entitiesAt(wx, wy, z);
+            for(let i = 0; i < others.length; i++)
+                if(others[i] !== entity && this.#blocks(entity, others[i])) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Le marcheur peut-il faire le pas de from à to ? C'est la même règle que
+     * pour la recherche : le passage entre les deux cubes, aucune entité qui
+     * barre la case, et la place pour la tête. La marche la redemande avant
+     * chaque nouvelle case, car le monde a pu changer depuis le calcul.
+     */
+    canStep(entity, from, to){
+        return this.#passable(from.x, from.y, from.z, to.x, to.y, to.z, entity);
+    }
+
+    // La règle de passage : le camp si les deux en ont un, sinon le walkable de l'autre.
+    #blocks(mover, other){
+        if(mover !== null && mover.faction !== "" && other.faction !== "")
+            return mover.faction !== other.faction;
+        return !other.walkable;
+    }
+
+    #passable(fx, fy, fz, nx, ny, nz, entity){
+        const from = this.findCube(fx, fy, fz);
+        const cube = this.findCube(nx, ny, nz);
+        const cross = new Cross(from, cube, (x, y, z) => this.findCube(x, y, z));
+        if(!cross.crossable()) return false;
+        if(this.blocked(nx, ny, nz, entity)) return false;
+        return this.#headroom(nx, ny, nz, entity);
     }
 
     /**
@@ -160,15 +203,10 @@ export class Pathfinding{
                 const key = Pathfinding.#key(nx, ny, nz);
                 if(this.#visited.has(key)) continue;
 
-                const from = this.findCube(node.x, node.y, node.z);
-                const cube = this.findCube(nx, ny, nz);
-                const cross = new Cross(from, cube, (x, y, z) => this.findCube(x, y, z));
-                if(!cross.crossable()) continue;
-                if(this.blocked(nx, ny, nz, entity)) continue;
-                if(!this.#headroom(nx, ny, nz, entity)) continue;
+                if(!this.#passable(node.x, node.y, node.z, nx, ny, nz, entity)) continue;
 
                 this.#visited.add(key);
-                const next = new PathNode(cube.x, cube.y, cube.z, node);
+                const next = new PathNode(nx, ny, nz, node);
                 this.#pathNodes[this.#pathNodes.length] = next;
 
                 if(next.x === wx && next.y === wy && next.z === wz) return next;

@@ -165,26 +165,16 @@ export class WorldMap{
 
         return null;
     }
-    /** Une entité non traversable occupe-t-elle ce point ? ignored : celle qui se déplace. */
-    blocked(x, y, z, ignored = null){
-        return this.#blockedByPlayers(x, y, z, ignored)
-            || this.#blockedByEntities(x, y, z, ignored);
-    }
-    #blockedByPlayers( x, y, z, ignored){
-        for(let i = 0; i < this.players.length; i++){
-            const entity = this.players[i];
-            if(entity != null && entity !== ignored && !entity.walkable && entity.contains(x, y, z))
-                return true;
-        }
-        return false;
-    }
-    #blockedByEntities( x, y, z, ignored){
-        for(let i = 0; i < this.entities.length; i++){
-            const entity = this.entities[i];
-            if(entity != null && entity !== ignored && !entity.walkable && entity.contains(x, y, z))
-                return true;
-        }
-        return false;
+    /**
+     * Les joueurs et entités dont le volume contient ce point, traversables ou non.
+     * La carte dit seulement qui est là : Pathfinding décide qui passe.
+     */
+    entitiesAt(x, y, z){
+        const found = [];
+        for(const list of [this.players, this.entities])
+            for(let i = 0; i < list.length; i++)
+                if(list[i] != null && list[i].contains(x, y, z)) found[found.length] = list[i];
+        return found;
     }
     indexPlayer(id){
         for(let i = 0; i < this.players.length; i++)
