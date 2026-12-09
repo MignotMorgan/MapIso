@@ -1,4 +1,5 @@
 import { AnimList } from "./animList.js";
+import { Check } from "../check.js";
 import { Direction } from "../entityMove.js";
 
 /**
@@ -90,6 +91,7 @@ export class AnimListDirection extends AnimList{
         return json;
     }
     fromJSON(json){
+        this.#check(json);
         super.fromJSON(json);
         if( json.column != null ) this.#column = json.column;
         if( json.row != null ) this.#row = json.row;
@@ -101,6 +103,15 @@ export class AnimListDirection extends AnimList{
         if( json.north != null ) this.#north = json.north;
         if( json.northEast != null ) this.#northEast = json.northEast;
         if( json.east != null ) this.#east = json.east;
+    }
+
+    // Une ligne au-delà de la planche reste permise : elle reboucle au dessin.
+    #check(json){
+        const label = this.label(json);
+        Check.number(json.column, { integer: true, min: 1, label: label + ' column' });
+        Check.number(json.row, { integer: true, min: 1, label: label + ' row' });
+        for(const key of ['southEast', 'south', 'southWest', 'west', 'northWest', 'north', 'northEast', 'east'])
+            Check.number(json[key], { integer: true, min: 0, label: label + ' ' + key });
     }
 
     // La ligne de la direction donnée. Sans direction (ou Direction.NONE), la ligne de face.

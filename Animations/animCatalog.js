@@ -1,4 +1,5 @@
 import { FactoryWorld } from "../factoryWorld.js";
+import { Check } from "../check.js";
 
 /**
  * Le catalogue des animations du jeu, rangées par nom.
@@ -61,11 +62,18 @@ export class AnimCatalog{
         return list;
     }
 
-    /** Ajoute au catalogue les animations décrites. Ne vide pas ce qui s'y trouve déjà. */
+    /**
+     * Ajoute au catalogue les animations décrites. Ne vide pas ce qui s'y trouve déjà.
+     * Tout ou rien : toutes les animations sont construites d'abord, et une
+     * description fautive lève une erreur sans rien ajouter au catalogue.
+     */
     static fromJSON(list){
-        if(!Array.isArray(list)) return;
-        for(let i = 0; i < list.length; i++)
-            AnimCatalog.add(FactoryWorld.instance.create(list[i]));
+        if(!Array.isArray(list)) throw new Error('animations must be a list: ' + Check.show(list));
+        const animations = list.map((item, i) => {
+            try { return FactoryWorld.instance.create(item); }
+            catch(error){ throw new Error('animations[' + i + ']: ' + error.message); }
+        });
+        for(const animation of animations) AnimCatalog.add(animation);
     }
 
     static #names(){ return Array.from(AnimCatalog.#animations.keys()); }

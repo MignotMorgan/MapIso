@@ -1,5 +1,7 @@
 
 
+import { Check } from "../check.js";
+
 export class Animation{
     static type = "Animation";
     static version = 1;
@@ -38,7 +40,20 @@ export class Animation{
         return json;
     }
 
+    /**
+     * Lit le JSON dans cette instance. Une classe fille vérifie ses propres
+     * champs, puis appelle super.fromJSON(json), puis écrit ses champs : toutes
+     * les vérifications passent donc avant la première écriture.
+     */
     fromJSON(json){
+        this.#check(json);
         if( json.name != null ) this.#name = json.name;
+    }
+
+    /** Le début des messages d'erreur : la classe et le nom de l'animation. */
+    label(json){ return this.constructor.type + ' "' + (json.name ?? this.name) + '"'; }
+
+    #check(json){
+        Check.text(json.name, { label: this.label(json) + ' name' });
     }
 }

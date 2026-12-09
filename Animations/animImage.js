@@ -1,4 +1,5 @@
 import { Animation } from "./animation.js";
+import { Check } from "../check.js";
 
 export class AnimImage extends Animation{
     static type = "AnimImage";
@@ -35,11 +36,16 @@ export class AnimImage extends Animation{
         return json;
     }
     fromJSON(json){
+        this.#check(json);
         super.fromJSON(json);
         if( json.url != null ){
             this.#url = json.url;
             this.#image = this.#load(this.#url);
         }
+    }
+
+    #check(json){
+        Check.text(json.url, { label: this.label(json) + ' url' });
     }
 
     // Hors navigateur (tests, serveur) il n'y a pas d'Image : l'animation existe, elle ne dessine rien.

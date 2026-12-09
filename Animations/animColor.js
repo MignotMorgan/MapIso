@@ -1,4 +1,5 @@
 import { Animation } from "./animation.js";
+import { Check } from "../check.js";
 
 export class AnimColor extends Animation{
     static type = "AnimColor";
@@ -85,7 +86,12 @@ export class AnimColor extends Animation{
         return json;
     }
     fromJSON(json){
+        this.#check(json);
         super.fromJSON(json);
         if( json.color != null ) this.#color = json.color;
+    }
+
+    #check(json){
+        Check.text(json.color, { label: this.label(json) + ' color' });
     }
 }

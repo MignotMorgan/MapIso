@@ -1,5 +1,6 @@
 import { Animation } from "./animation.js";
 import { AnimCatalog } from "./animCatalog.js";
+import { Check } from "../check.js";
 
 /**
  * Les couches d'un élément du jeu : plusieurs animations dessinées l'une sur
@@ -64,8 +65,13 @@ export class AnimList extends Animation{
         return json;
     }
     fromJSON(json){
+        this.#check(json);
         super.fromJSON(json);
         if( json.names != null ) this.#names = json.names.slice();
+    }
+
+    #check(json){
+        Check.texts(json.names, { label: this.label(json) + ' names' });
     }
 
     // Une liste rangée dans le catalogue pourrait se citer elle-même : on la

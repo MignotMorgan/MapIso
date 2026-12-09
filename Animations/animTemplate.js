@@ -1,4 +1,5 @@
 import { AnimImage } from "./animImage.js";
+import { Check } from "../check.js";
 
 export class AnimTemplate extends AnimImage{
     static type = "AnimTemplate";
@@ -54,9 +55,16 @@ export class AnimTemplate extends AnimImage{
         return json;
     }
     fromJSON(json){
+        this.#check(json);
         super.fromJSON(json);
         if( json.column != null ) this.#column = json.column;
         if( json.row != null ) this.#row = json.row;
+    }
+
+    #check(json){
+        const label = this.label(json);
+        Check.number(json.column, { integer: true, min: 1, label: label + ' column' });
+        Check.number(json.row, { integer: true, min: 1, label: label + ' row' });
     }
 
     // Ramène une case dans la planche : 0 à count - 1, négatifs compris.
