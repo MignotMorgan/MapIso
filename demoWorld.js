@@ -44,7 +44,11 @@ export class DemoWorld{
             { type:"AnimColor", name:"buisson",    color:"#3d7a3a" },
             { type:"AnimColor", name:"baril",      color:"#8b4513" },
             { type:"AnimColor", name:"caisse",     color:"#b08968" },
-            { type:"AnimColor", name:"rocher",     color:"#6d7378" }
+            { type:"AnimColor", name:"rocher",     color:"#6d7378" },
+            // Marche en 8 directions : 8 images par ligne, une ligne par direction,
+            // dans l'ordre par défaut d'AnimListDirection (de face, puis sens horaire).
+            { type:"AnimTemplate", name:"arcane", url:"./Images/arcane_walk_8x8.png", column:8, row:8 },
+            { type:"AnimListDirection", name:"arcane_marche", names:["arcane"], column:8, row:8 }
         ]);
     }
 
@@ -214,7 +218,7 @@ export class DemoWorld{
     }
 
     people(worldMap){
-        this.#spawnPlayer(worldMap, 20, 20, 0, { id:"heros",       sprite:"heros",      width:1, height:2, canMove:true, canTarget:true });
+        this.#spawnPlayer(worldMap, 20, 20, 0, { id:"heros",       sprite:"arcane_marche", width:1, height:2, canMove:true, canTarget:true });
         this.#spawn(worldMap, 14, 2, 0,  { id:"villageois",  sprite:"villageois", width:1, height:2, canMove:true, canTarget:true });
         this.#spawn(worldMap, 8,  7, 1,  { id:"guetteur",    sprite:"villageois", width:1, height:2, canMove:true, canTarget:true });
         this.#spawn(worldMap, 2,  3, 0,  { id:"pecheur",     sprite:"villageois", width:1, height:2, canMove:true, canTarget:true });
