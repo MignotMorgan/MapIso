@@ -21,9 +21,12 @@ export class WorldMap{
     #players = [];
     #entities = [];
     #rooms = [];
-    #clock = {last:0, elapsed:0, time:0};
-    // Temps maximal traité par tick : un onglet en veille ralentit le monde, sans téléporter personne.
-    #maxElapsed = 250;
+    // Le temps du monde avance par pas fixes : time est la somme des pas faits.
+    #time = 0;
+    #elapsed = 0;
+    #stepLength = 16;
+    // listeners : prévenus après chaque pas (la vue, plus tard le serveur).
+    #listeners = [];
     #revision = 0;
     #entityRevision = 0;
     #roomRevision = 0;
@@ -47,10 +50,13 @@ export class WorldMap{
     get players(){ return this.#players; }
     get entities(){ return this.#entities; }
     get rooms(){ return this.#rooms; }
-    /** Millisecondes du dernier tick. La vue les lit, elle ne les calcule pas. */
-    get elapsed(){ return this.#clock.elapsed; }
-    /** Millisecondes depuis le premier tick. Animations de textures, pas Date.now(). */
-    get time(){ return this.#clock.time; }
+    /** Millisecondes du dernier pas (stepLength, ou 0 avant le premier). La vue les lit, elle ne les calcule pas. */
+    get elapsed(){ return this.#elapsed; }
+    /** Millisecondes du monde depuis le premier pas : la somme des pas. Animations de textures, pas Date.now(). */
+    get time(){ return this.#time; }
+    /** Durée fixe d'un pas du monde, en millisecondes. 16 suit l'écran ; un serveur pourra choisir plus. */
+    get stepLength(){ return this.#stepLength; }
+    set stepLength(value){ this.#stepLength = value; }
     /** Compteur qui change à chaque modification de la grille de cubes. La vue s'en sert pour la relire. */
     get revision(){ return this.#revision; }
     /** Compteur qui change à chaque ajout, retrait ou remplacement des personnages et des entités. */
@@ -60,15 +66,37 @@ export class WorldMap{
 
     // === TEMPS ===
     /**
-     * Un tour du monde : mesure le temps, puis tick joueurs et PNJ / objets.
-     * Renvoie les entités dont la case logique a changé (toits, following…).
+     * Un pas du monde : exactement stepLength millisecondes, pour les joueurs
+     * puis les PNJ et objets. La durée ne dépend jamais de l'horloge : les
+     * mêmes ordres donnent le même monde, sur n'importe quelle machine. C'est
+     * WorldLoop (ou demain le serveur) qui mesure le temps réel et décide
+     * combien de pas faire.
+     * Renvoie les entités dont la case logique a changé (toits, following…),
+     * et les donne aussi à chaque auditeur : listener(moved, worldMap).
      */
-    tick(){
-        const elapsed = this.#measureElapsed();
+    step(){
+        const elapsed = this.#stepLength;
+        this.#elapsed = elapsed;
+        this.#time += elapsed;
         const moved = [];
         this.#tickPlayer(elapsed, moved);
         this.#tickEntities(elapsed, moved);
+        // Une copie : un auditeur peut se retirer pendant qu'on prévient les autres.
+        for(const listener of this.#listeners.slice()) listener(moved, this);
         return moved;
+    }
+
+    /** Ajoute une fonction prévenue après chaque pas : listener(moved, worldMap). */
+    addListener(listener){
+        if(listener == null || this.#listeners.includes(listener)) return;
+        this.#listeners[this.#listeners.length] = listener;
+    }
+    /** Retire une fonction ajoutée par addListener. Renvoie false si elle n'y était pas. */
+    removeListener(listener){
+        const index = this.#listeners.indexOf(listener);
+        if(index < 0) return false;
+        this.#listeners.splice(index, 1);
+        return true;
     }
 
     #tickPlayer(elapsed, moved){
@@ -96,17 +124,6 @@ export class WorldMap{
         if(adjustment !== null && !(Number.isFinite(adjustment.x) && Number.isFinite(adjustment.y)
             && Adjustment.inside(adjustment.x, adjustment.y))) return false;
         return new Pathfinding(entity.x, entity.y, entity.z, this).moveTo(entity, wx, wy, wz, adjustment);
-    }
-
-    #measureElapsed(){
-        // performance.now ne recule jamais, contrairement à l'heure de l'ordinateur.
-        const now = performance.now();
-        const clock = this.#clock;
-        if(clock.last === 0){ clock.last = now; clock.elapsed = 0; clock.time = 0; return 0; }
-        clock.elapsed = Math.max(0, Math.min(now - clock.last, this.#maxElapsed));
-        clock.time += clock.elapsed;
-        clock.last = now;
-        return clock.elapsed;
     }
 
     // === GRILLE ===
