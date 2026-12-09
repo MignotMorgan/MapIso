@@ -2,6 +2,7 @@ import { FactoryWorld } from './factoryWorld.js';
 import { Adjustment, Location } from './point.js';
 import { Check } from './check.js';
 import { EntityMove, Direction } from './entityMove.js';
+import { Pathfinding } from './pathfinding.js';
 
 /**
  * Modèle monde d'un personnage / objet.
@@ -95,12 +96,31 @@ export class Entity{
      * Du temps a passé. Aujourd'hui : le déplacement (délégué à EntityMove).
      * Plus tard : dégâts, événements, IA — toujours ici, jamais dans la vue.
      * Renvoie true si la case logique a changé.
+     *
+     * Avant chaque nouvelle case, la marche redemande à Pathfinding si le pas
+     * est encore possible. S'il ne l'est plus, l'entité s'arrête et cherche un
+     * autre chemin vers la même destination ; sans chemin, elle reste arrêtée.
      */
     tick(elapsed){
         if(this.entityMove === null) return false;
-        const changed = this.entityMove.progress(elapsed, this);
+        const destination = this.entityMove.destination;
+        let refused = false;
+        const canStep = this.worldMap === null ? null : (from, to) => {
+            if(new Pathfinding(from.x, from.y, from.z, this.worldMap).canStep(this, from, to)) return true;
+            refused = true;
+            return false;
+        };
+        const changed = this.entityMove.progress(elapsed, this, canStep);
+        if(refused) this.#reroute(destination);
         if(!this.walking()) this.spriteAnimated = false;
         return changed;
+    }
+
+    // Un pas refusé : un autre chemin vers la même case, depuis la case atteinte, avec le même point visé.
+    #reroute(destination){
+        const adjustment = this.entityMove.adjustment.clone();
+        new Pathfinding(this.x, this.y, this.z, this.worldMap)
+            .moveTo(this, destination.x, destination.y, destination.z, adjustment);
     }
 
     /**

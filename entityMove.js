@@ -198,9 +198,15 @@ export class EntityMove{
      * Pose la case logique et la direction sur l'entité (l'entité occupe déjà
      * la case visée ; le sprite rattrape via stride()).
      * Renvoie true si la case logique vient de changer, ou si le trajet finit.
+     *
+     * canStep(from, to) : facultatif, redemandé avant d'entrer dans chaque
+     * nouvelle case, car le monde a pu changer depuis le calcul du trajet. S'il
+     * répond non, l'entité s'arrête sur la case où elle se trouve et le carnet
+     * est rangé ; c'est à l'appelant de chercher un autre chemin.
      */
-    progress(elapsed, entity){
+    progress(elapsed, entity, canStep = null){
         if(!this.walking()) return false;
+        if(!this.#allowed(entity, canStep)) return this.#halt(entity);
 
         const remaining = this.remaining();
         this.step += elapsed;
@@ -211,6 +217,7 @@ export class EntityMove{
             this.step -= duration;
             this.index++;
             duration = this.duration(this.index);
+            if(duration > 0 && !this.#allowed(entity, canStep)) return this.#halt(entity);
         }
         this.#glide(entity, remaining > 0 ? this.remaining() / remaining : 0);
 
@@ -231,6 +238,22 @@ export class EntityMove{
         if(entity == null || entity.location.equals(stride.to)) return false;
         entity.direction = stride.direction;
         entity.location.copy(stride.to);
+        return true;
+    }
+
+    // Le pas en cours peut-il commencer ? Une case où l'entité est déjà entrée
+    // ne se redemande pas : la question ne se pose qu'une fois par case.
+    #allowed(entity, canStep){
+        if(canStep === null || entity == null) return true;
+        const to = this.path[this.index + 1];
+        if(entity.location.equals(to)) return true;
+        return canStep(this.path[this.index], to);
+    }
+
+    // Arrêt sur la case atteinte : le pas refusé ne commence pas.
+    #halt(entity){
+        if(entity != null) entity.location.copy(this.path[this.index]);
+        this.clear();
         return true;
     }
 
