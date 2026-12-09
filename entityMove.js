@@ -1,5 +1,6 @@
 import { Point, Adjustment, Location } from './point.js';
 import { Check } from './check.js';
+import { Cube } from './cube.js';
 
 /**
  * Les huit orientations du voisinage d'une case, dans l'ordre qu'attendent les
@@ -108,6 +109,8 @@ export class EntityMove{
     #step = 0;
     #sprite = null;
     #adjustment = new Adjustment();
+    //costs : le coût de chaque pas (longueur × terrain), joint au trajet par Pathfinding. Vide : la longueur seule.
+    #costs = [];
 
     constructor(){
         if(arguments.length > 0) throw new Error('EntityMove takes no options: use FactoryWorld.instance.create');
@@ -127,6 +130,8 @@ export class EntityMove{
     set sprite(value){ this.#sprite = value; }
     get adjustment(){ return this.#adjustment; }
     set adjustment(value){ this.#adjustment = value; }
+    get costs(){ return this.#costs; }
+    set costs(value){ this.#costs = value; }
 
     /** Y a-t-il un trajet en cours ? Un trajet d'une seule case n'en est pas un. */
     walking(){ return this.path.length > 1 && this.speed > 0; }
@@ -137,10 +142,12 @@ export class EntityMove{
      * Prend un nouveau trajet, depuis le début.
      * Renvoie false s'il n'y a rien à parcourir (moins de deux cases, ou une
      * vitesse nulle) ; le carnet n'est alors pas touché.
+     * costs : le coût de chaque pas, calculé par Pathfinding ; sans lui, la longueur du pas.
      */
-    start(path){
+    start(path, costs = null){
         if(!(path.length > 1 && this.speed > 0)) return false;
         this.path = path;
+        this.costs = costs ?? [];
         this.index = 0;
         this.step = 0;
         return this.walking();
@@ -148,19 +155,23 @@ export class EntityMove{
     /** Range le carnet : plus de trajet en cours. */
     clear(){
         this.path = [];
+        this.costs = [];
         this.index = 0;
         this.step = 0;
     }
 
     /**
-     * Durée d'un pas, en millisecondes.
-     * Elle suit la longueur réelle du pas : une diagonale mesure √2 case, elle
-     * prend donc √2 fois plus de temps. Sans cela un personnage accélère
-     * visiblement dès qu'il marche en biais.
+     * Durée d'un pas, en millisecondes : la vitesse fois le coût du pas.
+     * Le coût vient de Pathfinding (longueur du pas × terrain), le même que
+     * celui qui a servi à choisir le chemin. Sans coût joint, la longueur
+     * réelle du pas : une diagonale mesure √2 case, elle prend donc √2 fois
+     * plus de temps. Sans cela un personnage accélère visiblement dès qu'il
+     * marche en biais.
      */
     duration(index){
         if(index < 0 || index >= this.path.length - 1) return 0;
-        return this.speed * Math.max(1, this.path[index].ground(this.path[index + 1]));
+        const cost = this.costs[index] ?? Math.max(1, this.path[index].ground(this.path[index + 1]));
+        return this.speed * cost;
     }
 
     /**
@@ -277,6 +288,7 @@ export class EntityMove{
         json.step = this.step;
         json.sprite = this.sprite;
         json.adjustment = this.adjustment.toJSON();
+        json.costs = this.costs.slice();
         return json;
     }
 
@@ -292,6 +304,7 @@ export class EntityMove{
         if( json.step != null ) this.step = json.step;
         if( json.sprite != null ) this.sprite = json.sprite;
         if( json.adjustment != null ) this.adjustment = new Adjustment().fromJSON(json.adjustment);
+        if( json.costs != null ) this.costs = json.costs.slice();
     }
 
     /** Vérifie tout le JSON avant d'écrire : une valeur fautive laisse le trajet intact. */
@@ -306,6 +319,10 @@ export class EntityMove{
         Check.number(json.index, { integer: true, min: 0, label: label + ' index' });
         Check.number(json.step, { min: 0, label: label + ' step' });
         Check.text(json.sprite, { label: label + ' sprite' });
+        if( json.costs != null ){
+            if(!Array.isArray(json.costs)) throw new Error(label + ' costs must be a list: ' + Check.show(json.costs));
+            json.costs.forEach((cost, i) => Check.number(cost, { min: Cube.minWalkCost, label: label + ' costs[' + i + ']' }));
+        }
         if( json.adjustment != null ) Adjustment.check(json.adjustment, { label: label + ' adjustment' });
     }
 }

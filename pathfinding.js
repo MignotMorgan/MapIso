@@ -1,5 +1,6 @@
 import { Location } from './point.js';
 import { Direction } from './entityMove.js';
+import { Cube } from './cube.js';
 
 /**
  * Un nœud de recherche : un cube atteint, plus le nœud d'où l'on vient.
@@ -15,13 +16,15 @@ export class PathNode{
     #z = 0;
     #parent = null;
     #distance = 0;
+    #cost = 0;
 
-    constructor(x, y, z, parent = null){
+    constructor(x, y, z, parent = null, cost = 0){
         this.#x = x;
         this.#y = y;
         this.#z = z;
         this.#parent = parent;
         this.#distance = parent === null ? 0 : parent.distance + 1;
+        this.#cost = cost;
     }
 
     get x(){ return this.#x; }
@@ -30,6 +33,19 @@ export class PathNode{
     get parent(){ return this.#parent; }
     /** Nombre de pas depuis le départ. Sert à limiter la portée de la recherche. */
     get distance(){ return this.#distance; }
+    /** Coût cumulé depuis le départ : la somme des stepCost des pas. */
+    get cost(){ return this.#cost; }
+
+    /** Le coût de chaque pas du trajet, du départ jusqu'ici (un de moins que de cases). */
+    costs(){
+        const costs = [];
+        let node = this;
+        while(node.parent !== null){
+            costs[costs.length] = node.cost - node.parent.cost;
+            node = node.parent;
+        }
+        return costs.reverse();
+    }
 
     /** Remonte les parents et renvoie le trajet complet, du départ jusqu'ici. */
     path(){
@@ -44,11 +60,65 @@ export class PathNode{
 }
 
 /**
- * Recherche de chemin en 3D, de proche en proche (parcours en largeur).
+ * La liste des nœuds à explorer, rangée pour rendre toujours le plus
+ * prometteur d'abord : le plus petit coût cumulé + estimation restante, et à
+ * égalité celui qui a déjà le plus avancé. C'est un tas binaire : ajouter et
+ * retirer coûtent quelques comparaisons, quelle que soit la taille de la liste.
+ */
+class OpenList{
+
+    #items = [];
+
+    get size(){ return this.#items.length; }
+
+    push(node, score){
+        const items = this.#items;
+        items[items.length] = { node, score };
+        let i = items.length - 1;
+        while(i > 0){
+            const parent = (i - 1) >> 1;
+            if(!this.#before(items[i], items[parent])) break;
+            [items[i], items[parent]] = [items[parent], items[i]];
+            i = parent;
+        }
+    }
+
+    pop(){
+        const items = this.#items;
+        const top = items[0];
+        const last = items.pop();
+        if(items.length > 0){
+            items[0] = last;
+            let i = 0;
+            for(;;){
+                const left = 2 * i + 1, right = left + 1;
+                let best = i;
+                if(left < items.length && this.#before(items[left], items[best])) best = left;
+                if(right < items.length && this.#before(items[right], items[best])) best = right;
+                if(best === i) break;
+                [items[i], items[best]] = [items[best], items[i]];
+                i = best;
+            }
+        }
+        return top.node;
+    }
+
+    #before(a, b){
+        if(a.score !== b.score) return a.score < b.score;
+        return a.node.cost > b.node.cost;
+    }
+}
+
+/**
+ * Recherche de chemin en 3D, algorithme A*.
  *
  * Chaque case a 26 voisins : 8 au même niveau, 9 au-dessus, 9 en dessous.
- * On explore par cercles concentriques, donc le premier chemin trouvé est
- * toujours le plus court en nombre de pas.
+ * Chaque pas coûte sa durée relative (stepCost) : sa longueur, 1 tout droit et
+ * √2 en diagonale, multipliée par la pénibilité du terrain. A* explore d'abord
+ * les cases dont le coût déjà parcouru plus l'estimation du reste est le plus
+ * petit. L'estimation (la distance sans obstacle, au coût de terrain minimal)
+ * ne dépasse jamais la vraie durée : le trajet rendu est donc le plus rapide.
+ * Une cible où l'on ne peut pas se tenir est refusée sans rien explorer.
  *
  * Usage : new Pathfinding(x, y, z, worldMap).moveTo(entity, destX, destY, destZ)
  * Le trajet est écrit dans entity.entityMove.path.
@@ -170,8 +240,45 @@ export class Pathfinding{
     }
 
     /**
+     * Le coût d'un pas de from à to : sa longueur au sol (1 tout droit, √2 en
+     * diagonale, 1 au moins) multipliée par la pénibilité du terrain, moyenne
+     * des deux cases (on marche la moitié du pas sur chacune). C'est le seul
+     * endroit où ce coût se calcule : la recherche s'en sert pour choisir, et
+     * la marche pour durer (EntityMove.duration).
+     */
+    stepCost(from, to){
+        const length = Math.max(1, Math.hypot(to.x - from.x, to.y - from.y));
+        return length * (this.#walkCost(from) + this.#walkCost(to)) / 2;
+    }
+
+    #walkCost(point){
+        const cube = this.findCube(point.x, point.y, point.z);
+        return cube === null ? 1 : cube.walkCost;
+    }
+
+    // L'estimation de la durée restante : le trajet sans obstacle, en pas droits
+    // et diagonaux, au terrain le moins pénible permis. Elle ne dépasse jamais la
+    // vraie durée, ce qui garantit à A* le trajet le plus rapide.
+    #estimate(x, y, wx, wy){
+        const dx = Math.abs(wx - x), dy = Math.abs(wy - y);
+        const diagonal = Math.min(dx, dy);
+        return (Math.max(dx, dy) - diagonal + Math.SQRT2 * diagonal) * Cube.minWalkCost;
+    }
+
+    // Peut-on seulement se tenir sur la cible ? Les mêmes tests que pour y
+    // entrer, sans regarder d'où l'on vient. Sinon, inutile de chercher.
+    #standable(wx, wy, wz, entity){
+        const cube = this.findCube(wx, wy, wz);
+        if(cube === null || !cube.walkable) return false;
+        if(this.blocked(wx, wy, wz, entity)) return false;
+        return this.#headroom(wx, wy, wz, entity);
+    }
+
+    /**
      * Explore jusqu'à atteindre (x,y,z), et s'arrête dès qu'on l'a trouvée.
      * Renvoie le nœud d'arrivée, ou null si la case est hors de portée / inaccessible.
+     * Une cible où l'on ne peut pas se tenir (hors de la carte, dans l'eau, sur
+     * un ennemi…) est refusée tout de suite, sans exploration.
      */
     search(wx, wy, wz, entity = null){
         this.#pathNodes = [];
@@ -181,16 +288,27 @@ export class Pathfinding{
 
         const start = new PathNode(this.#x, this.#y, this.#z);
         this.#pathNodes[0] = start;
-        this.#visited.add(Pathfinding.#key(start.x, start.y, start.z));
-        if(start.x === wx && start.y === wy && start.z === wz) return start;
+        if(start.x === wx && start.y === wy && start.z === wz){
+            this.#visited.add(Pathfinding.#key(start.x, start.y, start.z));
+            return start;
+        }
+        if(!this.#standable(wx, wy, wz, entity)) return null;
 
         const offsets = Pathfinding.offsets();
+        // best : le plus petit coût connu pour atteindre chaque case. visited : les
+        // cases déjà explorées, dont le coût ne peut plus baisser.
+        const best = new Map([[Pathfinding.#key(start.x, start.y, start.z), 0]]);
+        const open = new OpenList();
+        open.push(start, this.#estimate(start.x, start.y, wx, wy));
 
-        // File d'attente : on avance avec un curseur au lieu de retirer le premier
-        // élément, et surtout sans récursion (une carte immense ferait déborder la pile).
-        for(let head = 0; head < this.#pathNodes.length; head++)
+        // Une boucle et une liste, sans récursion : une carte immense ferait déborder la pile.
+        while(open.size > 0)
         {
-            const node = this.#pathNodes[head];
+            const node = open.pop();
+            const key = Pathfinding.#key(node.x, node.y, node.z);
+            if(this.#visited.has(key)) continue;
+            this.#visited.add(key);
+            if(node.x === wx && node.y === wy && node.z === wz) return node;
             if(node.distance >= this.#maxDistance) continue;
 
             for(let i = 0; i < offsets.length; i++)
@@ -200,17 +318,19 @@ export class Pathfinding{
                 const ny = node.y + offset.y;
                 const nz = node.z + offset.z;
 
-                const key = Pathfinding.#key(nx, ny, nz);
-                if(this.#visited.has(key)) continue;
-
+                const nextKey = Pathfinding.#key(nx, ny, nz);
+                if(this.#visited.has(nextKey)) continue;
                 if(!this.#passable(node.x, node.y, node.z, nx, ny, nz, entity)) continue;
 
-                this.#visited.add(key);
-                const next = new PathNode(nx, ny, nz, node);
-                this.#pathNodes[this.#pathNodes.length] = next;
+                const target = { x: nx, y: ny, z: nz };
+                const cost = node.cost + this.stepCost(node, target);
+                if(cost >= (best.get(nextKey) ?? Infinity)) continue;
+                best.set(nextKey, cost);
 
-                if(next.x === wx && next.y === wy && next.z === wz) return next;
+                const next = new PathNode(nx, ny, nz, node, cost);
+                this.#pathNodes[this.#pathNodes.length] = next;
                 if(this.#pathNodes.length >= this.#maxNodes) return null;
+                open.push(next, cost + this.#estimate(nx, ny, wx, wy));
             }
         }
         return null;
@@ -244,15 +364,21 @@ export class Pathfinding{
         if(node === null) return false;
 
         const path = node.path();
+        const costs = node.costs();
         const stride = entity.stride();
         if(stride === null){
-            if(path.length === 1 && adjustment !== null && !entity.adjustment.equals(adjustment))
+            if(path.length === 1 && adjustment !== null && !entity.adjustment.equals(adjustment)){
                 path[1] = path[0].clone();
-            return entity.walk(path, adjustment);
+                costs[0] = this.stepCost(path[0], path[1]);
+            }
+            return entity.walk(path, adjustment, costs);
         }
-        const step = entity.entityMove.step;
-        entity.walk([stride.from, ...path], adjustment);
-        entity.entityMove.step = step;
+        // Le pas en cours garde son coût : son avancement (step) reste juste.
+        const move = entity.entityMove;
+        const current = move.duration(move.index) / move.speed;
+        const step = move.step;
+        entity.walk([stride.from, ...path], adjustment, [current, ...costs]);
+        move.step = step;
         return true;
     }
 

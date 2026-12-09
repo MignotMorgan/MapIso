@@ -139,11 +139,12 @@ export class Entity{
     /**
      * Lance l'entité sur un trajet déjà calculé, depuis le début.
      * adjustment : le point visé dans la dernière case. Par défaut, le décalage ne change pas.
+     * costs : le coût de chaque pas, donné par Pathfinding ; sans lui, la longueur des pas.
      */
-    walk(path, adjustment = null){
+    walk(path, adjustment = null, costs = null){
         if(this.entityMove === null) return false;
         // Le point visé n'est écrit qu'une fois le trajet accepté : un refus ne change rien.
-        if(!this.entityMove.start(path)) return false;
+        if(!this.entityMove.start(path, costs)) return false;
         this.entityMove.adjustment.copy(adjustment ?? this.adjustment);
         this.spriteAnimated = true;
         return true;

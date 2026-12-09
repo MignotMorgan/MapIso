@@ -61,7 +61,7 @@ export class DemoWorld{
 
         for(let x = 0; x < this.#width; x++)
             for(let y = 0; y < this.#height; y++)
-                this.#put(worldMap, x, y, 0, { walkable:true, floors:["herbe"] });
+                this.#put(worldMap, x, y, 0, { walkable:true, floors:["herbe"], walkCost:1.2 });   // l'herbe ralentit un peu : on préfère les chemins de sable (1)
         this.pond(worldMap);
         this.pondSouth(worldMap);
         this.path(worldMap);

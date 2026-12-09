@@ -5,6 +5,12 @@ export class Cube{
 
     static type = "Cube";
     static version = 1;
+    /**
+     * Le plus petit coût de terrain permis. La route vaut 1 : aucun terrain
+     * n'est plus rapide. Pathfinding s'en sert pour estimer la durée restante,
+     * qui ne doit jamais dépasser la vraie, sinon A* peut manquer le meilleur chemin.
+     */
+    static minWalkCost = 1;
 
     #x = 0;
     #y = 0;
@@ -18,6 +24,8 @@ export class Cube{
     #northOpen = true;
     #westOpen = true;
     #walkable = true;
+    //walkCost : la pénibilité du terrain. 1 = route, 2 = deux fois plus lent (boue).
+    #walkCost = 1;
 
     constructor(){
         if(arguments.length > 0) throw new Error('Cube takes no options: use FactoryWorld.instance.create');
@@ -47,6 +55,8 @@ export class Cube{
     set northOpen(value){ this.#northOpen = value; }
     get westOpen(){ return this.#westOpen; }
     set westOpen(value){ this.#westOpen = value; }
+    get walkCost(){ return this.#walkCost; }
+    set walkCost(value){ this.#walkCost = value; }
 
     /**
      * Écrit dans l'objet json. type/version viennent de la classe réelle
@@ -68,6 +78,7 @@ export class Cube{
         json.westOpen = this.westOpen;
         json.floorOpen = this.floorOpen;
         json.walkable = this.walkable;
+        json.walkCost = this.walkCost;
         return json;
     }
 
@@ -85,6 +96,7 @@ export class Cube{
         if( json.westOpen != null ) this.westOpen = json.westOpen;
         if( json.floorOpen != null ) this.floorOpen = json.floorOpen;
         if( json.walkable != null ) this.walkable = json.walkable;
+        if( json.walkCost != null ) this.walkCost = json.walkCost;
     }
 
     /** Vérifie tout le JSON avant d'écrire : une valeur fautive laisse le cube intact. */
@@ -100,5 +112,6 @@ export class Cube{
         Check.boolean(json.westOpen, { label: label + ' westOpen' });
         Check.boolean(json.floorOpen, { label: label + ' floorOpen' });
         Check.boolean(json.walkable, { label: label + ' walkable' });
+        Check.number(json.walkCost, { min: Cube.minWalkCost, label: label + ' walkCost' });
     }
 }
