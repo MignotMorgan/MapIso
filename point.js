@@ -144,6 +144,41 @@ export class Location extends Point{
 }
 
 /**
+ * Un décalage dans une case : le point visé, mesuré depuis le centre du
+ * losange, en pourcentage de sizeCase. x va de -100 à 100, y de -50 à 50, et
+ * le point reste dans le losange : |x|/100 + |y|/50 <= 1.
+ *
+ * C'est ce que produit la souris (CasePoint), et ce que portent une entité et
+ * son trajet : l'endroit précis où se tenir dans la case, pas seulement la case.
+ */
+export class Adjustment extends Point{
+
+    // La souris arrondit x et y séparément : près du bord, un clic peut sortir
+    // du losange d'au plus 0,5/100 + 0,5/50. On l'accepte, sinon un clic au bord
+    // d'une case serait refusé.
+    static #rounding = 0.015;
+
+    clone(){ return new Adjustment(this.x, this.y); }
+
+    /**
+     * Vérifie un décalage venu d'un JSON. Lève une erreur si la valeur est
+     * absente, si x ou y n'est pas un nombre fini, ou si le point sort du
+     * losange. Une clé absente reste permise : elle vaut 0.
+     * label : le nom de l'élément vérifié, repris dans le message.
+     */
+    static check(value, { label = 'adjustment' } = {}){
+        Point.check(value, { label });
+        if(!Adjustment.inside(value.x ?? 0, value.y ?? 0))
+            throw new Error(label + ' must stay inside the cell (|x|/100 + |y|/50 <= 1): ' + value.x + ', ' + value.y);
+    }
+
+    /** Le point (x, y) est-il dans le losange ? Répond par vrai ou faux, sans erreur. */
+    static inside(x, y){
+        return Math.abs(x) / 100 + Math.abs(y) / 50 <= 1 + Adjustment.#rounding;
+    }
+}
+
+/**
  * Une position exprimée en cases de la vue : la case entière (x, y), et à
  * l'intérieur d'elle un décalage en pourcentage de sa largeur (adjustment).
  *
@@ -153,7 +188,7 @@ export class Location extends Point{
  */
 export class CasePoint extends Point{
 
-    #adjustment = new Point();
+    #adjustment = new Adjustment();
 
     constructor(x = 0, y = 0, adjustment = null){
         super(x, y);

@@ -3,7 +3,7 @@ import { Cube } from './cube.js';
 import { Entity } from './entity.js';
 import { Pathfinding } from './pathfinding.js';
 import { Room } from './room.js';
-import { Location } from './point.js';
+import { Adjustment, Location } from './point.js';
 
 export class WorldMap{
 
@@ -93,7 +93,8 @@ export class WorldMap{
         const entity = this.findEntity(id);
         if(entity === null || !entity.canMove) return false;
         if(!this.contains(wx, wy, wz)) return false;
-        if(adjustment !== null && !(Number.isFinite(adjustment.x) && Number.isFinite(adjustment.y))) return false;
+        if(adjustment !== null && !(Number.isFinite(adjustment.x) && Number.isFinite(adjustment.y)
+            && Adjustment.inside(adjustment.x, adjustment.y))) return false;
         return new Pathfinding(entity.x, entity.y, entity.z, this).moveTo(entity, wx, wy, wz, adjustment);
     }
 

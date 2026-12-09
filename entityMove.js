@@ -1,4 +1,4 @@
-import { Point, Location } from './point.js';
+import { Point, Adjustment, Location } from './point.js';
 
 /**
  * Les huit orientations du voisinage d'une case, dans l'ordre qu'attendent les
@@ -106,7 +106,7 @@ export class EntityMove{
     #index = 0;
     #step = 0;
     #sprite = null;
-    #adjustment = new Point();
+    #adjustment = new Adjustment();
 
     constructor(){
         if(arguments.length > 0) throw new Error('EntityMove takes no options: use FactoryWorld.instance.create');
@@ -261,6 +261,9 @@ export class EntityMove{
         if( json.index != null ) this.index = json.index;
         if( json.step != null ) this.step = json.step;
         if( json.sprite != null ) this.sprite = json.sprite;
-        if( json.adjustment != null ) this.adjustment = new Point().fromJSON(json.adjustment);
+        if( json.adjustment != null ){
+            Adjustment.check(json.adjustment, { label: 'entityMove adjustment' });
+            this.adjustment = new Adjustment().fromJSON(json.adjustment);
+        }
     }
 }

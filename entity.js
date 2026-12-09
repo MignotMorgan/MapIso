@@ -1,5 +1,5 @@
 import { FactoryWorld } from './factoryWorld.js';
-import { Point, Location } from './point.js';
+import { Adjustment, Location } from './point.js';
 import { EntityMove, Direction } from './entityMove.js';
 
 /**
@@ -22,7 +22,7 @@ export class Entity{
 
     #id = "";
     #location = new Location(); // position dans le monde voxel
-    #adjustment = new Point(); // offset dans la case, en % de sizeCase (0..100)
+    #adjustment = new Adjustment(); // décalage depuis le centre de la case, en % de sizeCase : -100..100 en x, -50..50 en y, dans le losange
     #width = 1;
     #height = 1;
     #direction = Direction.NONE;
@@ -173,7 +173,10 @@ export class Entity{
         if( json.z != null ) this.location.z = json.z;
         if( json.width != null ) this.width = json.width;
         if( json.height != null ) this.height = json.height;
-        if( json.adjustment != null ) this.adjustment.fromJSON(json.adjustment);
+        if( json.adjustment != null ){
+            Adjustment.check(json.adjustment, { label: 'entity "' + this.id + '" adjustment' });
+            this.adjustment.fromJSON(json.adjustment);
+        }
         if( json.direction != null ) this.direction = json.direction;
         if( json.canMove != null ) this.canMove = json.canMove;
         if( json.canTarget != null ) this.canTarget = json.canTarget;
