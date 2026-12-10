@@ -47,10 +47,11 @@ export class DemoWorld{
             { type:"AnimColor", name:"rocher",     color:"#6d7378" },
             // Marche en 8 directions : 8 images par ligne, une ligne par direction,
             // dans l'ordre par défaut d'AnimListDirection (de face, puis sens horaire).
-            // Les vêtements sont une seconde couche, dessinée par-dessus le corps.
+            // Les couches du héros, du fond vers l'avant : le corps, les vêtements, puis les chaussures.
             { type:"AnimTemplate", name:"arcane", url:"./Images/arcane3d_walk.png", column:8, row:8 },
             { type:"AnimTemplate", name:"vetements", url:"./Images/vetements_walk.png", column:8, row:8 },
-            { type:"AnimListDirection", name:"arcane_marche", names:["arcane", "vetements"], column:8, row:8 }
+            { type:"AnimTemplate", name:"chaussures", url:"./Images/chaussures_chaussures.png", column:8, row:8 },
+            { type:"AnimListDirection", name:"arcane_marche", names:["arcane", "vetements", "chaussures"], column:8, row:8 }
         ]);
     }
 
