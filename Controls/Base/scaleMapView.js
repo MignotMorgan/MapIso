@@ -13,6 +13,6 @@ export class ScaleMapView extends Scale{
         super(control);
     }
 
-    to(ratio_width, ratio_height){
+    to(ratioWidth, ratioHeight){
     }
 }

@@ -16,7 +16,7 @@ export class ControlInfoMapView extends ControlInfo {
         super.tick();
 
         if(this.mapView !== null){
-            const inside = this.mapView.Mouse.inside();
+            const inside = this.mapView.Mouse.position();
             const casePoint = this.mapView.casePoint;
             const caseCount = this.mapView.caseCount;
             const sizeCase = this.mapView.sizeCase;

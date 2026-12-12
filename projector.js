@@ -44,7 +44,7 @@ export class Projector{
 
     /**
      * Souris dans le repère de dessin : le même que case.screen et
-     * entityDraw.screen. Mouse.inside() est relatif au contrôle, pas au
+     * entityDraw.screen. Mouse.position() est relatif au contrôle, pas au
      * formulaire, et comparer les deux décale toute détection de clic.
      */
     mouseFromScreen(){
