@@ -23,8 +23,8 @@ export class MouseMapView extends Mouse{
      * le sol pour l'y envoyer. C'est la boucle de jeu la plus courante d'un
      * moteur isométrique, et elle tient en quatre lignes.
      */
-    clickLeft(){
-        super.clickLeft();
+    leftDown(){
+        super.leftDown();
         const mapview = this.control;
         mapview.casePoint = mapview.caseFromMouse();
         mapview.onTarget();
@@ -35,7 +35,7 @@ export class MouseMapView extends Mouse{
     }
 
     /** Clic milieu : on saisit la carte. Le suivi caméra s'arrête. */
-    clickMiddle(){
+    middleDown(){
         const mapview = this.control;
         mapview.following = false;
         const mouse = mapview.mouseFromScreen();
