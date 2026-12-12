@@ -15,10 +15,6 @@ import { Point } from '../../point.js';
  */
 export class PaintFormView extends PaintCanvas{
 
-    constructor(x, y, width, height, hide = false){
-        super(x, y, width, height, hide);
-    }
-
     /** Les 4 sommets du losange d'une case, dans le sens horaire depuis le haut. */
     losange(x, y, size){
         const half = size / 2;

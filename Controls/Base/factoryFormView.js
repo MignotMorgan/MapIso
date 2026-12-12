@@ -4,7 +4,7 @@ import { PaintFormView } from './paintFormView.js';
 
 export class FactoryFormView extends FactoryForm{
     createControl(){ return new FormView(); }
-    createPaint(x, y, width, height, hide = false){
-        return new PaintFormView(x, y, width, height, hide);
+    createPaint(x, y, width, height){
+        return new PaintFormView(x, y, width, height);
     }
 }

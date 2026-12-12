@@ -83,8 +83,8 @@ export class MapView extends Control{
 
     initialize(){
         super.initialize();
-        this.customTheme.background.color = "transparent";
-        this.customTheme.background.rectangle.lineWidth = 0;
+        this.customTheme().background.color = "transparent";
+        this.customTheme().background.rectangle.lineWidth = 0;
         this.rebuild();
     }
     /**

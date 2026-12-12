@@ -25,7 +25,7 @@ function start(){
     form.id = "formView";
     form.canMove = true;
     form.canResize = true;
-    form.customTheme.background.color = "#5e5f5f";
+    form.customTheme().background.color = "#5e5f5f";
 
     const factory = new FactoryMapView();
     const mapView = factory.create(550, 200, 1000, 500);
