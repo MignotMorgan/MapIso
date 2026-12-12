@@ -31,8 +31,6 @@ export class AnimTemplate extends AnimImage{
         if(image === null) return;
         // Une image pas encore téléchargée n'a aucune dimension : rien à découper.
         if(!(image.naturalWidth > 0) && !(image.width > 0)) return;
-        const context = paint.context;
-        if(context == null) return;
 
         // Une planche sans réglage (0 colonne, 0 ligne) se comporte comme une image fixe.
         const columns = this.#column > 0 ? this.#column : 1;
@@ -44,7 +42,7 @@ export class AnimTemplate extends AnimImage{
         const column = this.#wrap(state?.column ?? 0, columns);
         const row = this.#wrap(state?.row ?? 0, rows);
 
-        context.drawImage(image,
+        paint.drawImagePart(image,
             column * frameWidth, row * frameHeight, frameWidth, frameHeight,
             x, y, width, height);
     }
