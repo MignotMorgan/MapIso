@@ -1,7 +1,4 @@
-import { Core } from 'Control/core.js';
-
-
-export class CoreMapView  extends Core{
+export class CoreMapView{
 
     static #version = "1.0.0";
 
