@@ -14,8 +14,8 @@ export class ResizeMapView extends Resize{
 
     to(width, height = width){
         const mapview = this.control;
-        height = (width - mapview.Border.left - mapview.Border.right)/2;
-        height += mapview.Border.top + mapview.Border.bottom;
+        height = (width - mapview.border.left - mapview.border.right)/2;
+        height += mapview.border.top + mapview.border.bottom;
         super.to(width, height);
         mapview.invalidate();
     }

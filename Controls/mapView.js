@@ -182,7 +182,7 @@ export class MapView extends Control{
      * caméra tremble.
      */
     #centerOn(screen){
-        const rect = this.Rectangle.rectangleBackground();
+        const rect = this.rectangle.rectangleBackground();
         const dx = rect.x + rect.width / 2 - screen.x;
         const dy = rect.y + rect.height / 2 - screen.y;
         if(dx * dx + dy * dy < 1e-4) return;
@@ -299,7 +299,7 @@ export class MapView extends Control{
      * le centre et l'origine, puis la ranger dans panState.
      */
     #zoomOnCenter(before, after){
-        const rect = this.Rectangle.rectangleBackground();
+        const rect = this.rectangle.rectangleBackground();
         const origin = this.origin();
         const centerX = rect.x + rect.width / 2;
         const centerY = rect.y + rect.height / 2;
@@ -576,7 +576,7 @@ export class MapView extends Control{
     #belowGrid(draw, x, y){
         const last = this.#cases[this.#cases.length - 1];
         if(last === undefined || Math.round(x) + Math.round(y) <= last.x + last.y) return null;
-        const view = this.Rectangle.rectangleBackground();
+        const view = this.rectangle.rectangleBackground();
         return draw.screen.y < view.y + view.height ? last : null;
     }
 

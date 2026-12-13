@@ -1,4 +1,4 @@
-import { ControlInfo, FactoryControlInfo } from 'Control/Controls/controlinfo.js';
+import { ControlInfo, FactoryControlInfo } from 'Control/examples/controlinfo.js';
 
 export class ControlInfoMapView extends ControlInfo {
     #mapView = null;
@@ -16,7 +16,7 @@ export class ControlInfoMapView extends ControlInfo {
         super.tick();
 
         if(this.mapView !== null){
-            const inside = this.mapView.Mouse.position();
+            const inside = this.mapView.mouse.position();
             const casePoint = this.mapView.casePoint;
             const caseCount = this.mapView.caseCount;
             const sizeCase = this.mapView.sizeCase;

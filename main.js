@@ -51,8 +51,8 @@ function start(){
     mapView.select("heros");
 
     // Repères de mise au point, à réactiver au besoin.
-    mapView.Draw.showGrid = false;
-    mapView.Draw.showCaseNumbers = false;
+    mapView.drawing.showGrid = false;
+    mapView.drawing.showCaseNumbers = false;
 
     let controlInfoMapView = (new FactoryControlInfoMapView).create(10, 10, 425, 275);
     controlInfoMapView.id = "infoMapView";

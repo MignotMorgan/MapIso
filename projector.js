@@ -27,7 +27,7 @@ export class Projector{
      */
     origin(){
         const mapView = this.#mapView;
-        const rect = mapView.Rectangle.rectangleBackground();
+        const rect = mapView.rectangle.rectangleBackground();
         const adjustment = mapView.panState.adjustment;
         return {
             x: rect.x + adjustment.x,
@@ -49,8 +49,8 @@ export class Projector{
      */
     mouseFromScreen(){
         const form = this.#mapView.form;
-        return new Point(Core.mouse.x - form.Inside.x,
-                         Core.mouse.y - form.Inside.y);
+        return new Point(Core.mouse.x - form.inside.x,
+                         Core.mouse.y - form.inside.y);
     }
 
     caseFromScreen(sx, sy){

@@ -32,8 +32,8 @@ export class DrawMapView extends Draw {
     set showHover(value){ this.#showHover = !!value; }
 
     draw(){
-        const paint = this.Paint;
-        const rect = this.control.Rectangle.rectangleBackground();
+        const paint = this.paint;
+        const rect = this.control.rectangle.rectangleBackground();
         paint.clipRectangle(rect.x, rect.y, rect.width, rect.height, () => {
             this.drawMap();
             if(this.#showGrid) this.drawGrid();
@@ -57,7 +57,7 @@ export class DrawMapView extends Draw {
         const mapview = this.control;
         if(mapview.worldMap === null) return;
 
-        const paint = this.Paint;
+        const paint = this.paint;
         const sizeCase = mapview.sizeCase;
         const cases = mapview.cases;
         const maxZ = mapview.maxZ;
@@ -202,7 +202,7 @@ export class DrawMapView extends Draw {
      * hauteur de la vue).
      */
     drawGrid(){
-        const paint = this.Paint;
+        const paint = this.paint;
         const mapview = this.control;
         const sizeCase = mapview.sizeCase;
         const cases = mapview.cases;
@@ -214,7 +214,7 @@ export class DrawMapView extends Draw {
     }
     drawCaseNumbers(){
         const mapview = this.control;
-        const paint = this.Paint;
+        const paint = this.paint;
         const sizeCase = mapview.sizeCase;
         const cases = mapview.cases;
         const font = { family: "Arial", size: 10, style: "bold", color: "#000" };
@@ -232,7 +232,7 @@ export class DrawMapView extends Draw {
      */
     drawHover(cx, cy){
         const mapview = this.control;
-        const paint = this.Paint;
+        const paint = this.paint;
         const sizeCase = mapview.sizeCase;
 
         const c = mapview.findCase(cx, cy);
