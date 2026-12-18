@@ -1,7 +1,9 @@
 # Runs the tests of MapIso on every push, every pull request, once a week and on demand ("Run workflow" on the
 # Actions page), on Windows and Linux, with the versions of Node still maintained.
-# MapIso uses Control, its neighbour folder: both repositories are placed side by side, as the README asks. The
-# latest Control is taken; the weekly run shows within a week a change of Control that breaks MapIso.
+# MapIso uses Control, its neighbour folder: both repositories are placed side by side, as the README asks.
+# control.version names the commit of Control that MapIso is checked with: the checks take that one. Once a week
+# and on demand, "latest Control" also tries the last commit of Control: if it fails, MapIso is not broken, but it
+# has to follow Control before control.version moves.
 name: Tests
 
 on:
@@ -33,12 +35,35 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: MapIso
+      - id: control
+        shell: bash
+        run: echo "commit=$(tr -d '[:space:]' < MapIso/control.version)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: MignotMorgan/Control
+          ref: ${{ steps.control.outputs.commit }}
+          path: Control
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+        working-directory: MapIso
+
+  latest:
+    name: latest Control, Node 26
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: MapIso
       - uses: actions/checkout@v7
         with:
           repository: MignotMorgan/Control
           path: Control
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node }}
+          node-version: 26
       - run: npm test
         working-directory: MapIso

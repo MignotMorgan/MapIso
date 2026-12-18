@@ -13,6 +13,16 @@ git clone https://github.com/MignotMorgan/Control.git
 git clone https://github.com/MignotMorgan/MapIso.git
 ```
 
+MapIso est vérifié avec un commit précis de Control, noté dans `control.version`.
+Pour prendre celui-là, dans le dossier `Control` :
+
+```
+git checkout <le commit de control.version>
+```
+
+Un Control plus récent marche souvent, mais ce n'est pas la combinaison vérifiée ;
+`npm test` dit lequel est en place (voir « Tests »).
+
 Lancer un serveur depuis le dossier qui contient les deux, par exemple avec Python :
 
 ```
@@ -47,12 +57,16 @@ sauvegardes) et la vue de la carte, sans navigateur et sans rien installer.
 Node ne lit pas la carte d'import de `index.html` : `tests/loader.mjs` lui fait
 trouver Control par `Control/…`, comme le navigateur.
 
+`npm test` dit aussi si le Control du dossier voisin est celui de `control.version`
+(sans échouer pour cela).
+
 GitHub les lance à chaque envoi, chaque lundi matin et à la demande (« Run workflow »
-sur la page Actions), sur Windows et Linux avec Node 22, 24 et 26, avec la dernière
-version de Control : un changement de Control qui casse MapIso se voit en une semaine
-au plus.
+sur la page Actions), sur Windows et Linux avec Node 22, 24 et 26, avec le Control de
+`control.version`. Le lundi et à la demande, « latest Control » essaie aussi le dernier
+Control : s'il échoue, MapIso n'est pas cassé, mais il devra suivre Control avant que
+`control.version` avance.
 
 ## État du projet
 
 Version alpha : le code et le format des sauvegardes peuvent changer.
-MapIso suit la dernière version de Control : mettre les deux à jour ensemble.
+MapIso suit Control : `control.version` avance quand MapIso a été vérifié avec un Control plus récent.
