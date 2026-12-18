@@ -6,6 +6,10 @@
     "node": ">=22.15"
   },
   "scripts": {
-    "test": "node --import ./tests/register.mjs --test \"tests/unit/*.test.js\" \"tests/integration/*.test.js\" \"tests/view/*.test.js\""
+    "test": "node --import ./tests/register.mjs --test \"tests/unit/*.test.js\" \"tests/integration/*.test.js\" \"tests/view/*.test.js\"",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
   }
 }

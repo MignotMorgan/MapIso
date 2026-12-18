@@ -66,6 +66,20 @@ sur la page Actions), sur Windows et Linux avec Node 22, 24 et 26, avec le Contr
 Control : s'il échoue, MapIso n'est pas cassé, mais il devra suivre Control avant que
 `control.version` avance.
 
+La démo est aussi ouverte dans de vrais navigateurs (Chromium, Firefox et WebKit, le
+moteur de Safari) : elle se charge sans erreur, la carte se dessine, un clic sur le sol
+y envoie le héros, la molette et le bouton du milieu déplacent la vue, le bouton droit
+déplace une fenêtre. Il faut l'installer une fois, puis le lancer :
+
+```
+npm install
+npx playwright install chromium firefox webkit
+npm run test:browser
+```
+
+GitHub le fait aussi à chaque envoi et chaque lundi, avec le Control de `control.version`. Ces tests
+prennent la démo telle qu'elle est dans le dossier : `demoWorld.js` compris.
+
 ## État du projet
 
 Version alpha : le code et le format des sauvegardes peuvent changer.
