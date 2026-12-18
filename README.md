@@ -53,7 +53,8 @@ npm test
 ```
 
 Les tests vérifient le moteur (cubes, pièces, personnages, recherche de chemin,
-sauvegardes) et la vue de la carte, sans navigateur et sans rien installer.
+sauvegardes), les animations, la vue de la carte et la sélection à la souris, sans
+navigateur et sans rien installer.
 Node ne lit pas la carte d'import de `index.html` : `tests/loader.mjs` lui fait
 trouver Control par `Control/…`, comme le navigateur.
 
