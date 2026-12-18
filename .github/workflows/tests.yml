@@ -1,0 +1,44 @@
+# Runs the tests of MapIso on every push, every pull request, once a week and on demand ("Run workflow" on the
+# Actions page), on Windows and Linux, with the versions of Node still maintained.
+# MapIso uses Control, its neighbour folder: both repositories are placed side by side, as the README asks. The
+# latest Control is taken; the weekly run shows within a week a change of Control that breaks MapIso.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Mondays at 05:30 UTC.
+    - cron: '30 5 * * 1'
+  workflow_dispatch:
+
+# A newer push to the same branch stops the checks of the one before.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.os }}, Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    # Counted from the start of the job, not while it waits for a machine.
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: MapIso
+      - uses: actions/checkout@v7
+        with:
+          repository: MignotMorgan/Control
+          path: Control
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+        working-directory: MapIso

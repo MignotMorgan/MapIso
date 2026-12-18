@@ -33,6 +33,25 @@ parent, et non `MapIso` seul.
 - **Molette** : zoomer.
 - **Bouton droit, maintenu** : déplacer une fenêtre ou un panneau, ou le redimensionner par son bord.
 
+## Tests
+
+Il faut Node 22.15 ou plus, et Control dans le dossier voisin, comme pour la démo.
+Depuis le dossier `MapIso` :
+
+```
+npm test
+```
+
+Les tests vérifient le moteur (cubes, pièces, personnages, recherche de chemin,
+sauvegardes) et la vue de la carte, sans navigateur et sans rien installer.
+Node ne lit pas la carte d'import de `index.html` : `tests/loader.mjs` lui fait
+trouver Control par `Control/…`, comme le navigateur.
+
+GitHub les lance à chaque envoi, chaque lundi matin et à la demande (« Run workflow »
+sur la page Actions), sur Windows et Linux avec Node 22, 24 et 26, avec la dernière
+version de Control : un changement de Control qui casse MapIso se voit en une semaine
+au plus.
+
 ## État du projet
 
 Version alpha : le code et le format des sauvegardes peuvent changer.
