@@ -1,3 +1,4 @@
+import { Core } from 'Control/core.js';
 import { Draw } from 'Control/draw.js';
 import { AnimCatalog } from '../../Animations/animCatalog.js';
 import { AnimState } from '../../Animations/animState.js';
@@ -38,7 +39,8 @@ export class DrawMapView extends Draw {
             this.drawMap();
             if(this.#showGrid) this.drawGrid();
             if(this.#showCaseNumbers) this.drawCaseNumbers();
-            if(this.#showHover) this.drawHover(this.control.casePoint.x, this.control.casePoint.y);
+            // Seulement quand la souris est sur la carte : sinon la dernière case survolée, ou (0, 0) au départ, resterait marquée.
+            if(this.#showHover && Core.mousehover.control === this.control) this.drawHover(this.control.casePoint.x, this.control.casePoint.y);
         });
         super.draw();
     }

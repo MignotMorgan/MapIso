@@ -1,5 +1,8 @@
 import { ControlInfo, FactoryControlInfo } from 'Control/examples/controlinfo.js';
 
+/** Deux décimales au plus : assez pour suivre une valeur, sans les restes des calculs à virgule. */
+const round = value => Math.round(value * 100) / 100;
+
 export class ControlInfoMapView extends ControlInfo {
     #mapView = null;
     constructor(){
@@ -28,8 +31,8 @@ export class ControlInfoMapView extends ControlInfo {
             this.text += `Adjustment: ${casePoint.adjustment.x}%, ${casePoint.adjustment.y}% \n`;
             this.text += `Case count: ${caseCount} \n`;
             this.text += `Total cases: ${this.mapView.cases.length} \n`;
-            this.text += `Size case: ${sizeCase} \n`;
-            this.text += `Screen: ${screen.x}, ${screen.y} \n`;
+            this.text += `Size case: ${round(sizeCase)} \n`;
+            this.text += `Screen: ${round(screen.x)}, ${round(screen.y)} \n`;
         }
     }
 }

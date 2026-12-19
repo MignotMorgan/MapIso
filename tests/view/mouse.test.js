@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { flatMap } from '../helpers.js';
+import { Core } from 'Control/core.js';
 import { createView } from './harness.js';
 
 describe('Vue : molette (point 22)', () => {
@@ -27,5 +28,24 @@ describe('Vue : molette (point 22)', () => {
         mapView.caseCount = 6;
         mapView.mouse.wheel(0, -100);
         assert.equal(mapView.caseCount, 6);
+    });
+});
+
+describe('Vue : la case survolée', () => {
+    it("n'est marquée que quand la souris est sur la carte", () => {
+        const { mapView, ctx, frame } = createView({ worldMap: flatMap(4, 4) });
+        mapView.drawing.showHover = true;
+        const red = () => ctx.fills.filter(fill => fill.color === '#ff0000').length;
+        const before = Core.mousehover.control;
+        try {
+            Core.mousehover.control = null;
+            frame();
+            assert.equal(red(), 0, 'souris ailleurs : rien de marqué, pas même la case (0, 0)');
+            Core.mousehover.control = mapView;
+            frame();
+            assert.ok(red() > 0, 'souris sur la carte : la case est marquée');
+        } finally {
+            Core.mousehover.control = before;
+        }
     });
 });

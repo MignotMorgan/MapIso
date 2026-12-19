@@ -20,7 +20,7 @@ function start(){
     mapView.id = "mapView";
     mapView.canMove = true;
     mapView.canResize = true;
-    mapView.caseCount = 30;
+    mapView.caseCount = 20;
     //mapView.canScale = true;
     form.add(mapView);
 

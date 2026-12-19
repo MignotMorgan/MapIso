@@ -134,9 +134,12 @@ export class DemoWorld{
     /**
      * Habitation de trois étages au sud. Un étage fait deux cubes :
      * le plancher, puis le vide jusqu'au plancher suivant.
-     * La marche est dehors, au sud de la porte. Dedans, le toit de la
-     * diagonale écran la recouvrait, et la Room la masquait avec le plafond.
-     * On monte d'un cube vers cette marche, puis d'un cube vers le palier.
+     * L'escalier est dehors, contre la façade sud, à gauche de la porte :
+     * trois marches pleines qui montent vers l'ouest. Dedans, le toit de la
+     * diagonale écran le recouvrait, et la Room le masquait avec le plafond.
+     * Chaque étage s'ouvre en haut de sa marche : on y entre de plain-pied
+     * (étage 2) ou en montant d'un cube (étage 4). Chaque ouverture fait deux
+     * cubes de haut, comme la porte : le mur reste fermé ailleurs.
      * Une Room par niveau : on ne masque que ce qui est au-dessus de l'étage occupé.
      */
     habitation(worldMap){
@@ -144,9 +147,9 @@ export class DemoWorld{
         const width = right - left + 1;
         const height = bottom - top + 1;
         const doorX = 14;
-        const stepX = doorX;
-        const stepY = bottom + 1;
         const levels = [0, 2, 4];
+        // openings : la colonne de l'ouverture de chaque étage, la porte puis le haut des marches 2 et 3.
+        const openings = [doorX, doorX - 2, doorX - 3];
 
         for(let i = 0; i < levels.length; i++){
             const z = levels[i];
@@ -154,12 +157,16 @@ export class DemoWorld{
                 wall: "crepi", floor: "plancher",
                 doorX: z === 0 ? doorX : null,
                 doorY: z === 0 ? bottom : null,
-                landingX: i > 0 ? doorX : null,
+                landingX: i > 0 ? openings[i] : null,
                 landingY: i > 0 ? bottom : null
             });
-            this.#rim(worldMap, left, top, right, bottom, z + 1, "crepi", doorX, bottom);
-            if(i < levels.length - 1)
-                this.#put(worldMap, stepX, stepY, z + 1, { walkable:true, floors:["pierre"] });
+            this.#rim(worldMap, left, top, right, bottom, z + 1, "crepi", openings[i], bottom);
+        }
+        // La marche n°step, à step cases à l'ouest de la porte : de la pierre jusqu'à son dessus, à la hauteur step.
+        for(let step = 1; step <= 3; step++){
+            for(let z = 0; z < step; z++)
+                this.#put(worldMap, doorX - step, bottom + 1, z, { walkable:false, volumes:["pierre"] });
+            this.#put(worldMap, doorX - step, bottom + 1, step, { walkable:true, floors:["pierre"] });
         }
         this.#roof(worldMap, left, top, right, bottom, 6, "ardoise");
 
@@ -174,6 +181,8 @@ export class DemoWorld{
      * Colline de cinq cubes de haut, à l'est.
      * Chaque marche est à côté de la précédente : le cube juste au-dessus
      * de la marche qu'on quitte reste vide, pour que la montée reste ouverte.
+     * Une marche de hauteur h est pleine depuis le sol : un volume de pierre
+     * à chaque étage de 0 à h - 1, puis son dessus à l'étage h.
      */
     hill(worldMap){
         const x0 = 30;
@@ -182,7 +191,7 @@ export class DemoWorld{
             for(let h = 1; h <= 5; h++){
                 const x = x0 + h - 1;
                 const y = y0 + row;
-                for(let z = 1; z < h; z++)
+                for(let z = 0; z < h; z++)
                     this.#put(worldMap, x, y, z, { walkable:false, volumes:["pierre"] });
                 this.#put(worldMap, x, y, h, { walkable:true, floors:["pierre"] });
             }
