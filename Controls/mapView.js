@@ -586,12 +586,14 @@ export class MapView extends Control{
     moveSelectedTo(cube){ return this.#selection.moveSelectedTo(cube); }
     onTarget(){ this.#selection.onTarget(); }
     selectedEntity(){ return this.#selection.selectedEntity(); }
-    // Pas encore utilisé par la démo : gardé pour un jeu ou un éditeur.
-    // La visée à portée (onSelectedMouse), le rectangle de multi-sélection (selectedMulti…), selectedTarget et containsEntity.
-    onSelectedMouse(){ this.#selection.onSelectedMouse(); }
-    selectedMultiDown(){ this.#selection.selectedMultiDown(); }
+    // Le rectangle de multi-sélection : tracé au bouton gauche glissé (MouseMapView).
+    selectedMultiDown(from = null){ this.#selection.selectedMultiDown(from); }
     selectedMultiUp(){ this.#selection.selectedMultiUp(); }
     selectedMultiMove(){ this.#selection.selectedMultiMove(); }
+    paintedDraws(){ return this.#selection.paintedDraws(); }
+    // Pas encore utilisé par la démo : gardé pour un jeu ou un éditeur.
+    // La visée à portée (onSelectedMouse), selectedTarget et containsEntity.
+    onSelectedMouse(){ this.#selection.onSelectedMouse(); }
     selectedTarget(){ return this.#selection.selectedTarget(); }
     containsEntity(entity, wx, wy, wz){ return this.#selection.contains(entity, wx, wy, wz); }
 

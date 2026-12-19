@@ -5,6 +5,9 @@ import { Pathfinding } from './pathfinding.js';
 import { Room } from './room.js';
 import { Adjustment, Location } from './point.js';
 
+// GROUP_REACH : à combien de cases de la case visée les autres membres d'un groupe cherchent la leur.
+const GROUP_REACH = 3;
+
 export class WorldMap{
 
     static type = "WorldMap";
@@ -125,6 +128,41 @@ export class WorldMap{
         if(adjustment !== null && !(Number.isFinite(adjustment.x) && Number.isFinite(adjustment.y)
             && Adjustment.inside(adjustment.x, adjustment.y))) return false;
         return new Pathfinding(entity.x, entity.y, entity.z, this).moveTo(entity, wx, wy, wz, adjustment);
+    }
+    /**
+     * Intention « allez ici » pour un groupe. Le premier va sur la case visée,
+     * au point visé dedans ; chacun des autres sur la case libre la plus
+     * proche autour, au plus à GROUP_REACH cases, une case par entité.
+     * Une case est libre si l'on peut y marcher et si son occupant ne bloque
+     * pas le marcheur (voir Pathfinding). Renvoie le nombre d'entités parties.
+     */
+    goToGroup(ids, wx, wy, wz, adjustment = null){
+        if(ids.length === 0) return 0;
+        let moved = this.goTo(ids[0], wx, wy, wz, adjustment) ? 1 : 0;
+        // taken : les cases déjà promises, "x,y,z" ; la case visée l'est toujours, même si le premier n'a pas pu partir.
+        const taken = new Set([wx + "," + wy + "," + wz]);
+        const around = this.#around(wx, wy, wz);
+        for(let i = 1; i < ids.length; i++)
+            for(const [x, y, z] of around){
+                const key = x + "," + y + "," + z;
+                if(taken.has(key) || !this.goTo(ids[i], x, y, z)) continue;
+                taken.add(key);
+                moved++;
+                break;
+            }
+        return moved;
+    }
+    /** Les cases où l'on marche autour de (wx, wy), au même étage, de la plus proche à la plus lointaine. */
+    #around(wx, wy, wz){
+        const cells = [];
+        for(let dx = -GROUP_REACH; dx <= GROUP_REACH; dx++)
+            for(let dy = -GROUP_REACH; dy <= GROUP_REACH; dy++){
+                if(dx === 0 && dy === 0) continue;
+                const cube = this.findCube(wx + dx, wy + dy, wz);
+                if(cube !== null && cube.walkable) cells.push([wx + dx, wy + dy, wz]);
+            }
+        const distance = ([x, y]) => (x - wx) * (x - wx) + (y - wy) * (y - wy);
+        return cells.sort((a, b) => distance(a) - distance(b));
     }
 
     // === GRILLE ===

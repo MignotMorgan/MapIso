@@ -8,13 +8,18 @@ import { Point } from './point.js';
  * est sous le curseur, le rectangle de multi-sélection, et la visée
  * à portée limitée. Il demande à la vue les cases, les sprites et
  * les habitants ; il ne les range pas lui-même.
+ *
+ * selected.id : l'entité choisie, celle dont on ouvre les pièces ;
+ * selected.multi : le groupe choisi, selected.id compris. Un clic sur un
+ * personnage fait un groupe de un ; le rectangle en fait un de plusieurs.
  */
 export class Selection{
 
     #mapView = null;
     #selected = { id:"", multi:[], target:"" };
     #target = {id:"", case:null, cube:null};
-    #selectedMulti = { source: new Point(), destination: new Point(), active:false };
+    // ids : les entités que le rectangle touche pendant qu'on le trace ; elles ne forment le groupe qu'au relâchement.
+    #selectedMulti = { source: new Point(), destination: new Point(), active:false, ids:[] };
     #selectedMouse = {power:null, target:"", x:0, y:0, z:0, range:3};
 
     constructor(mapView){
@@ -30,20 +35,27 @@ export class Selection{
     selectedEntity(){ return this.#mapView.findEntity(this.#selected.id); }
     selectedTarget(){ return this.#mapView.findEntity(this.#selected.target); }
 
-    /** Choisit une entité. La vue met à jour les plafonds à masquer. */
+    /** Choisit une entité, seule dans son groupe. La vue met à jour les plafonds à masquer. */
     select(id){
         this.#selected.id = id ?? "";
+        this.#selected.multi = this.#selected.id === "" ? [] : [this.#selected.id];
         this.#mapView.openRoomsFromSelected();
         return this.selectedEntity();
     }
 
-    /** Intention « aller ici » : la carte pathfind, pas la vue. */
+    /**
+     * Intention « aller ici » : la carte pathfind, pas la vue. Un groupe part
+     * ensemble : l'entité choisie sur la case visée, les autres autour.
+     */
     moveSelectedTo(cube){
         const mapView = this.#mapView;
         if(cube === null || mapView.worldMap === null) return false;
         const entity = this.selectedEntity();
         if(entity === null) return false;
-        return mapView.worldMap.goTo(entity.id, cube.x, cube.y, cube.z, mapView.casePoint.adjustment);
+        const adjustment = mapView.casePoint.adjustment;
+        const others = this.#selected.multi.filter(id => id !== entity.id);
+        if(others.length === 0) return mapView.worldMap.goTo(entity.id, cube.x, cube.y, cube.z, adjustment);
+        return mapView.worldMap.goToGroup([entity.id, ...others], cube.x, cube.y, cube.z, adjustment) > 0;
     }
 
     /**
@@ -103,34 +115,58 @@ export class Selection{
         this.#selectedMouse.target = target !== null ? target.id : this.#hitSprite(mapView.entityDraws);
     }
 
-    /** Le rectangle de multi-sélection. Pas encore utilisé par la démo : gardé pour un jeu ou un éditeur. */
-    selectedMultiDown(){
+    /**
+     * Le rectangle de multi-sélection commence en from (en pixels, comme
+     * mouseFromScreen), ou sous la souris. Le groupe choisi ne change qu'au
+     * relâchement (selectedMultiUp).
+     */
+    selectedMultiDown(from = null){
         const multi = this.#selectedMulti;
-        const inside = this.#mapView.mouseFromScreen();
+        const start = from ?? this.#mapView.mouseFromScreen();
         multi.active = true;
-        this.#selected.multi = [];
-        multi.source.set(inside.x, inside.y);
-        multi.destination.set(inside.x, inside.y);
+        multi.ids = [];
+        multi.source.set(start.x, start.y);
+        multi.destination.set(start.x, start.y);
     }
 
+    /**
+     * Fin du rectangle : les personnages qu'il touche deviennent le groupe.
+     * L'entité choisie le reste si elle en fait partie ; sinon c'est le
+     * premier touché. Un rectangle vide ne change rien.
+     */
     selectedMultiUp(){
-        this.#selectedMulti.active = false;
+        const multi = this.#selectedMulti;
+        multi.active = false;
+        const ids = multi.ids;
+        multi.ids = [];
+        if(ids.length === 0) return;
+        const main = ids.includes(this.#selected.id) ? this.#selected.id : ids[0];
+        this.select(main);
+        this.#selected.multi = [main, ...ids.filter(id => id !== main)];
     }
 
-    /** Toute EntityDraw dont le sprite coupe le rectangle. */
+    /** Les personnages qui peuvent marcher et dont le sprite, peint à cette image, coupe le rectangle. */
     selectedMultiMove(){
-        const selected = this.#selected;
         const multi = this.#selectedMulti;
         const inside = this.#mapView.mouseFromScreen();
-        selected.multi = [];
         multi.destination.set(inside.x, inside.y);
-
-        const draws = this.#mapView.entityDraws;
-        for(let i = 0; i < draws.length; i++){
-            const draw = draws[i];
-            if(!Selection.#overlaps(multi, draw)) continue;
-            selected.multi[selected.multi.length] = draw.id;
+        multi.ids = [];
+        for(const draw of this.paintedDraws()){
+            if(!draw.entity.canMove || !Selection.#overlaps(multi, draw)) continue;
+            multi.ids[multi.ids.length] = draw.id;
         }
+    }
+
+    /**
+     * Les sprites peints à cette image, une fois chacun. Un sprite caché (sous
+     * un plafond, hors de la vue) n'est rangé dans aucune case : sa position
+     * à l'écran n'est plus à jour.
+     */
+    paintedDraws(){
+        const draws = new Set();
+        for(const c of this.#mapView.cases)
+            for(const slice of c.slices) draws.add(slice.entityDraw);
+        return [...draws];
     }
 
     /**

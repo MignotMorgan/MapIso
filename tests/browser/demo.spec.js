@@ -89,3 +89,70 @@ test('le bouton droit déplace la fenêtre d\'informations', async ({ page }) =>
     expect((await etat(page)).info).toEqual([avant[0] + 100, avant[1] + 300]);
     expect(erreurs).toEqual([]);
 });
+
+/**
+ * Le rectangle du sprite de ces personnages, en pixels de la page. Le repère de la carte est mesuré :
+ * la souris est posée en (1100, 500) et la carte dit où elle la voit.
+ */
+async function sprites(page, ids){
+    await page.mouse.move(1100, 500);
+    return page.evaluate(async ids => {
+        const { Core } = await import('/Control/core.js');
+        const carte = Core.controls.find(control => control.id === 'formView').find('mapView');
+        const vu = carte.mouseFromScreen();
+        return ids.map(id => {
+            const draw = carte.paintedDraws().find(draw => draw.id === id);
+            return { x: draw.screen.x - vu.x + 1100, y: draw.screen.y - vu.y + 500, width: draw.width, height: draw.height };
+        });
+    }, ids);
+}
+
+/** Un cadre qui entoure ces rectangles, avec une marge : [gauche, haut, droite, bas]. */
+function cadre(rectangles){
+    return [Math.min(...rectangles.map(r => r.x)) - 6, Math.min(...rectangles.map(r => r.y)) - 6,
+        Math.max(...rectangles.map(r => r.x + r.width)) + 6, Math.max(...rectangles.map(r => r.y + r.height)) + 6];
+}
+
+/** Le groupe choisi, et la fin du trajet de chacun. */
+function groupe(page){
+    return page.evaluate(async () => {
+        const { Core } = await import('/Control/core.js');
+        const carte = Core.controls.find(control => control.id === 'formView').find('mapView');
+        const fin = id => { const path = carte.worldMap.findEntity(id).entityMove.path; const e = path[path.length - 1]; return e ? [e.x, e.y, e.z].join(',') : null; };
+        return { choisi: carte.selected.id, ids: [...carte.selected.multi], fins: carte.selected.multi.map(fin) };
+    });
+}
+
+test('glisser le bouton gauche choisit un groupe ; un clic sur le sol envoie tout le groupe', async ({ page }) => {
+    const erreurs = await ouvrir(page);
+    // Le promeneur est en (23, 16), près du héros en (20, 20) : tous deux sont dans la vue au départ.
+    await page.waitForTimeout(300);
+    const [gauche, haut, droite, bas] = cadre(await sprites(page, ['heros', 'promeneur']));
+    await page.mouse.move(gauche, haut);
+    await page.mouse.down();
+    await page.mouse.move(droite, bas, { steps: 8 });
+    await page.mouse.up();
+    expect(await groupe(page)).toMatchObject({ choisi: 'heros', ids: ['heros', 'promeneur'] });
+    await page.mouse.click(...SOL);
+    const { fins } = await groupe(page);
+    expect(fins.every(fin => fin !== null)).toBe(true);
+    expect(new Set(fins).size).toBe(2);
+    expect(erreurs).toEqual([]);
+});
+
+test('au doigt, glisser choisit aussi un groupe', async ({ page }) => {
+    const erreurs = await ouvrir(page);
+    await page.waitForTimeout(300);
+    const [gauche, haut, droite, bas] = cadre(await sprites(page, ['heros', 'promeneur']));
+    // Un doigt : des événements pointer de type « touch », envoyés au canvas comme le ferait le navigateur.
+    await page.evaluate(([gauche, haut, droite, bas]) => {
+        const canvas = document.querySelector('canvas.control-canvas');
+        const send = (type, x, y, buttons) => canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true,
+            pointerId: 7, pointerType: 'touch', isPrimary: true, button: type === 'pointermove' ? -1 : 0, buttons, clientX: x, clientY: y }));
+        send('pointerdown', gauche, haut, 1);
+        for(let i = 1; i <= 8; i++) send('pointermove', gauche + (droite - gauche) * i / 8, haut + (bas - haut) * i / 8, 1);
+        send('pointerup', droite, bas, 0);
+    }, [gauche, haut, droite, bas]);
+    expect(await groupe(page)).toMatchObject({ choisi: 'heros', ids: ['heros', 'promeneur'] });
+    expect(erreurs).toEqual([]);
+});

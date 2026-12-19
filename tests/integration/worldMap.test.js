@@ -170,3 +170,42 @@ describe('Cube : listes indépendantes du document (point 18)', () => {
         assert.deepEqual(cube.volumes, []);
     });
 });
+
+describe('WorldMap : ordre de groupe (goToGroup)', () => {
+    /** La dernière case du trajet, "x,y,z", ou null sans trajet. */
+    const end = entity => { const path = entity.entityMove.path; const last = path[path.length - 1]; return last === undefined ? null : last.x + ',' + last.y + ',' + last.z; };
+    const ring = (key, x, y) => { const [ex, ey] = key.split(',').map(Number); return Math.max(Math.abs(ex - x), Math.abs(ey - y)); };
+
+    it('envoie le premier sur la case visée et chacun des autres sur une case voisine à lui', () => {
+        const map = flatMap(9, 9);
+        const ids = ['a', 'b', 'c', 'd'];
+        ids.forEach((id, i) => addWalker(map, id, i, 0));
+        assert.equal(map.goToGroup(ids, 5, 5, 0), 4);
+        const ends = ids.map(id => end(map.findEntity(id)));
+        assert.equal(ends[0], '5,5,0');
+        assert.equal(new Set(ends).size, 4, 'une case chacun : ' + ends.join(' '));
+        for(const key of ends.slice(1)) assert.equal(ring(key, 5, 5), 1, key);
+    });
+
+    it("passe les cases où l'on ne marche pas et celles d'un occupant qui bloque", () => {
+        const map = flatMap(5, 5);
+        addWalker(map, 'a', 0, 0);
+        addWalker(map, 'b', 0, 1);
+        // Autour de (2, 2), seule (3, 3) reste : les autres voisines sont fermées, (2, 3) est gardée.
+        for(const [x, y] of [[1, 1], [2, 1], [3, 1], [1, 2], [3, 2], [1, 3]]) map.findCube(x, y, 0).walkable = false;
+        map.addEntity(make(Entity, { id: 'garde', x: 2, y: 3, z: 0, walkable: false }));
+        assert.equal(map.goToGroup(['a', 'b'], 2, 2, 0), 2);
+        assert.equal(end(map.findEntity('b')), '3,3,0');
+    });
+
+    it("compte seulement ceux qui partent : sans case libre à portée, l'entité reste", () => {
+        const map = flatMap(3, 1);
+        addWalker(map, 'a', 0, 0);
+        addWalker(map, 'b', 2, 0);
+        // Une rangée de 3 : (1, 0) est visée, (0, 0) et (2, 0) sont les seules voisines.
+        map.findCube(0, 0, 0).walkable = false;
+        map.findCube(2, 0, 0).walkable = false;
+        assert.equal(map.goToGroup(['a', 'b'], 1, 0, 0), 1);
+        assert.equal(map.goToGroup([], 1, 0, 0), 0);
+    });
+});

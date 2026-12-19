@@ -37,8 +37,9 @@ parent, et non `MapIso` seul.
 
 ## Commandes
 
-- **Clic gauche sur le sol** : le personnage sélectionné y marche.
+- **Clic gauche sur le sol** : le personnage sélectionné y marche ; un groupe y va ensemble, une case chacun.
 - **Clic gauche sur un personnage** : le sélectionner.
+- **Bouton gauche, glissé** : tracer un cadre ; les personnages qu'il touche forment un groupe. Au doigt, glisser fait de même.
 - **Bouton du milieu, maintenu** : déplacer la vue.
 - **Molette** : zoomer.
 - **Bouton droit, maintenu** : déplacer une fenêtre ou un panneau, ou le redimensionner par son bord.

@@ -10,6 +10,9 @@ import { AnimState } from '../../Animations/animState.js';
  * cubes, les sprites) et le pose a l'ecran, du fond vers l'avant.
  * Le Paint vient du FormView : un PaintFormView, déjà capable de losanges.
  */
+// SELECTED_COLOR : la couleur du groupe choisi et du rectangle de sélection.
+const SELECTED_COLOR = "#3cdc3c";
+
 export class DrawMapView extends Draw {
 
     //showGrid / showCaseNumbers : repères de mise au point, à activer depuis l'éditeur.
@@ -39,6 +42,8 @@ export class DrawMapView extends Draw {
             this.drawMap();
             if(this.#showGrid) this.drawGrid();
             if(this.#showCaseNumbers) this.drawCaseNumbers();
+            this.drawSelected();
+            this.drawSelectionRectangle();
             // Seulement quand la souris est sur la carte : sinon la dernière case survolée, ou (0, 0) au départ, resterait marquée.
             if(this.#showHover && Core.mousehover.control === this.control) this.drawHover(this.control.casePoint.x, this.control.casePoint.y);
         });
@@ -225,6 +230,37 @@ export class DrawMapView extends Draw {
             const c = cases[i];
             paint.drawText(c.screen.x-sizeCase/4, c.screen.y+sizeCase/2, `${c.x},${c.y}`, font);
         }
+    }
+    /**
+     * Un losange vert aux pieds de chaque personnage du groupe choisi, s'il est
+     * peint à cette image. Il est tracé par-dessus la carte : on voit qui est
+     * choisi même derrière un mur.
+     */
+    drawSelected(){
+        const mapview = this.control;
+        const ids = mapview.selected.multi;
+        if(ids.length === 0) return;
+        const paint = this.paint;
+        const sizeCase = mapview.sizeCase;
+        for(const draw of mapview.paintedDraws()){
+            if(!ids.includes(draw.id)) continue;
+            // Le sommet haut du losange de ses pieds, comme EntityDraw.toScreen l'a placé.
+            const x = draw.screen.x + draw.width / 2;
+            const y = draw.screen.y + draw.height - draw.width / 2;
+            paint.strokeLosange(x, y, sizeCase * draw.entity.width, SELECTED_COLOR, 2);
+        }
+    }
+    /** Le rectangle de sélection, pendant qu'on le trace. */
+    drawSelectionRectangle(){
+        const multi = this.control.selectedMulti;
+        if(!multi.active) return;
+        const paint = this.paint;
+        const x = Math.min(multi.source.x, multi.destination.x);
+        const y = Math.min(multi.source.y, multi.destination.y);
+        const width = Math.abs(multi.destination.x - multi.source.x);
+        const height = Math.abs(multi.destination.y - multi.source.y);
+        paint.withAlpha(0.15, () => paint.fillRectangle(x, y, width, height, SELECTED_COLOR));
+        paint.strokeRectangle(x, y, width, height, SELECTED_COLOR, 1);
     }
     /**
      * Surligne la case (cx, cy).

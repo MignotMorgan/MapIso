@@ -8,8 +8,8 @@ import { createView, loadRuntime, paintNames } from './harness.js';
  * La sélection du jeu (selection.js), à la souris, sur le faux canvas :
  * un clic sur le sol y envoie le personnage choisi ; un volume ou un mur
  * cache le sol de derrière ; un clic sur un personnage qui peut marcher le choisit.
- * La visée à portée et le rectangle de multi-sélection ne sont branchés nulle
- * part : ils ne sont pas testés ici.
+ * La visée à portée n'est branchée nulle part : elle n'est pas testée ici.
+ * Le rectangle de sélection et le groupe sont testés dans group.test.js.
  */
 
 paintNames('sol', 'caisse', 'mur', 'heros', 'ami', 'statue');
