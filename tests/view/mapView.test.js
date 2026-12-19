@@ -2,10 +2,12 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Cube } from '../../cube.js';
 import { Room } from '../../room.js';
+import { Stride } from '../../entityMove.js';
+import { Location } from '../../point.js';
 import { addWalker, flatMap, make } from '../helpers.js';
 import { createView, paintNames } from './harness.js';
 
-paintNames('sol', 'sol-haut', 'bloc-bas', 'bloc-haut', 'caisse-arriere', 'caisse-avant', 'heros');
+paintNames('sol', 'sol-haut', 'bloc-bas', 'bloc-haut', 'caisse-arriere', 'caisse-avant', 'heros', 'marche', 'sol-marche');
 
 /** Une carte plate dont chaque sol porte la texture 'sol'. */
 function groundMap(width, height, depth = 2){
@@ -74,6 +76,59 @@ describe('Vue : ordre de peinture (points 1 et 2)', () => {
         assert.ok(slices.every(i => list[i].sliced));
         // Le bas avec l'étage 0, le haut avec l'étage 1 : après le sol de l'étage 1, même derrière.
         assert.ok(slices[0] < upper && upper < slices[1], JSON.stringify({ slices, upper }));
+    });
+});
+
+/**
+ * Une marche en (3, 3) : un volume à l'étage 0, et son dessus, un sol à l'étage 1.
+ * Le héros est arrêté au milieu d'un pas, de 'from' vers 'to', à l'avancement 'ratio'.
+ * Comme le modèle, sa case logique est déjà l'arrivée.
+ */
+function stepFrame(from, to, ratio){
+    const map = groundMap(6, 6, 3);
+    map.findCube(3, 3, 0).volumes = ['marche'];
+    map.addCube(make(Cube, { x: 3, y: 3, z: 1, floors: ['sol-marche'], walkable: true }));
+    const heros = addWalker(map, 'heros', ...to);
+    heros.sprite = 'heros';
+    if(ratio !== null) heros.stride = () => new Stride(new Location(...from), new Location(...to), ratio);
+    const list = createView({ worldMap: map, maxZ: 2 }).frame();
+    const hero = indexes(list, 'heros');
+    return { hero, step: indexes(list, 'marche')[0], top: indexes(list, 'sol-marche')[0] };
+}
+
+describe('Vue : pendant un pas entre deux étages (point 3)', () => {
+    it("en montée, la marche devant cache encore ses pieds au début du pas, comme à l'arrêt", () => {
+        // De (2, 3, 0) vers (3, 3, 1) : la marche est en rangée 6, le héros en rangée 5.
+        // Ses pieds sont la première tranche ; le haut du sprite, déjà à l'étage 1, peut venir après.
+        const still = stepFrame(null, [2, 3, 0], null);
+        assert.ok(still.hero[0] < still.step, 'à l\'arrêt : ' + JSON.stringify({ hero: still.hero, step: still.step }));
+        for(const ratio of [0.05, 0.25]){
+            const { hero, step, top } = stepFrame([2, 3, 0], [3, 3, 1], ratio);
+            assert.ok(hero.length > 0 && hero[0] < step, 'avancement ' + ratio + ' : ' + JSON.stringify({ hero, step }));
+            // Entre deux étages, le sprite en traverse un de plus : sa tête passe après le sol de la marche.
+            assert.equal(hero.length, 2, 'avancement ' + ratio);
+            assert.ok(top < hero[1], 'avancement ' + ratio + ' : ' + JSON.stringify({ hero, top }));
+        }
+    });
+
+    it("en montée, une fois sur la marche, son sol ne le recouvre pas", () => {
+        for(const ratio of [0.5, 0.75, 0.95]){
+            const { hero, top } = stepFrame([2, 3, 0], [3, 3, 1], ratio);
+            assert.ok(hero.length > 0 && top < Math.min(...hero), 'avancement ' + ratio + ' : ' + JSON.stringify({ hero, top }));
+        }
+    });
+
+    it("en descente, la marche qu'il quitte ne le recouvre pas", () => {
+        // De (3, 3, 1) vers (4, 3, 0), vers le spectateur.
+        // Pendant la première moitié, il reste à l'étage 1. Ensuite il descend, en deux tranches :
+        // ses pieds avec l'étage 0, après la marche ; sa tête avec l'étage 1, après le dessus de la marche.
+        // Entre deux étages, il est rangé plus à l'avant que ses pieds ne le diraient.
+        for(const ratio of [0.05, 0.25, 0.45, 0.6, 0.8]){
+            const { hero, step, top } = stepFrame([3, 3, 1], [4, 3, 0], ratio);
+            const label = 'avancement ' + ratio + ' : ' + JSON.stringify({ hero, step, top });
+            assert.ok(hero.length > 0 && step < hero[0], label);
+            assert.ok(top < hero[hero.length - 1], label);
+        }
     });
 });
 
