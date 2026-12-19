@@ -40,9 +40,8 @@ function etat(page){
 
 test('la démo s\'ouvre sans erreur et dessine la carte', async ({ page }) => {
     const erreurs = await ouvrir(page);
-    // Le dessin se fait à chaque image : on laisse passer quelques images.
-    await page.waitForTimeout(500);
-    const couleurs = await page.evaluate(() => {
+    // Les couleurs vues dans la zone de la carte.
+    const couleurs = () => page.evaluate(() => {
         const canvas = document.querySelector('canvas.control-canvas');
         const pixels = canvas.getContext('2d').getImageData(610, 260, 980, 480).data;
         const vues = new Set();
@@ -50,7 +49,8 @@ test('la démo s\'ouvre sans erreur et dessine la carte', async ({ page }) => {
         return vues.size;
     });
     // Une carte vide serait d'une ou deux couleurs ; le sol, les cubes et le héros en donnent beaucoup.
-    expect(couleurs).toBeGreaterThan(20);
+    // Le dessin vient après le chargement de la page, plus ou moins vite selon la machine : on l'attend.
+    await expect.poll(couleurs, { timeout: 10_000 }).toBeGreaterThan(20);
     expect(erreurs).toEqual([]);
 });
 
