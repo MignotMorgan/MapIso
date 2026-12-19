@@ -6,7 +6,7 @@ import { AnimState } from './Animations/animState.js';
  * Aucune logique de monde ici — la position, l'orientation et le trajet
  * appartiennent à l'entité, ce dessin ne fait que les traduire en pixels.
  *
- * sizeCase : largeur d'un losange en pixels (MapView.sizeCase).
+ * sizeCase : la hauteur d'un losange en pixels, la moitié de sa largeur (MapView.sizeCase).
  * width/height du dessin = taille du sprite, pas le volume voxel
  * (celui-là, c'est entity.width / entity.height).
  *

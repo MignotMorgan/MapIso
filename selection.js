@@ -60,6 +60,7 @@ export class Selection{
     /**
      * Visée à portée : cube (ou terrain) sous le curseur, borné à range
      * cases de l'entité choisie, puis cible 3D ou rectangle de sprite.
+     * Pas encore utilisé par la démo : gardé pour un jeu ou un éditeur.
      */
     onSelectedMouse(){
         const mapView = this.#mapView;
@@ -102,6 +103,7 @@ export class Selection{
         this.#selectedMouse.target = target !== null ? target.id : this.#hitSprite(mapView.entityDraws);
     }
 
+    /** Le rectangle de multi-sélection. Pas encore utilisé par la démo : gardé pour un jeu ou un éditeur. */
     selectedMultiDown(){
         const multi = this.#selectedMulti;
         const inside = this.#mapView.mouseFromScreen();

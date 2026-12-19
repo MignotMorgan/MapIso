@@ -14,7 +14,7 @@ import { Check } from "../check.js";
  *       { type:"AnimColor", name:"eau", color:"#2e7dd7" },
  *       { type:"AnimImage", name:"herbe", url:"./Images/herbe.png" }
  *   ]);
- * Les classes citées doivent être enregistrées dans FactoryWorld (main.js).
+ * Les classes citées doivent être enregistrées dans FactoryWorld (factoryWorld.js enregistre celles du moteur).
  */
 export class AnimCatalog{
 

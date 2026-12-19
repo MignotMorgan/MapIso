@@ -10,8 +10,8 @@ import { Location } from './point.js';
  * depth le nombre d'étages.
  *
  * La vue s'en sert pour lever le toit quand un personnage est dedans.
- * hides() ne décide pas la politique : inset (venant de MapView.hideWalls)
- * recule le bord min, 0 laisse les murs, 1 les garde visibles.
+ * hides() ne décide pas la politique : inset (1 quand MapView.keepWalls est vrai)
+ * recule le bord min : à 0 les murs du bord partent avec le plafond, à 1 ils restent visibles.
  */
 export class Room{
 

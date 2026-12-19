@@ -1,4 +1,3 @@
-import { CoreMapView } from './Base/coreMapView.js';
 import { Control } from 'Control/control.js';
 import { Case } from '../case.js';
 import { EntityDraw } from '../entityDraw.js';
@@ -7,14 +6,14 @@ import { Projector } from '../projector.js';
 import { Selection } from '../selection.js';
 
 export class MapView extends Control{
-    //hideWalls : 0 les murs restent, 1 ils partent avec le plafond
-    #hideWalls = 0;
+    //keepWalls : faux, les murs du bord d'une pièce partent avec son plafond ; vrai, ils restent visibles
+    #keepWalls = false;
     //following : la caméra colle à l'entité sélectionnée (le pan milieu l'éteint)
     #following = true;
 
     // Carte voxel (cubes + joueurs + PNJ). Remplace l'ancien PageInfo.Map.
     #worldMap = null;
-    //entities : PNJ / objets propres à cette vue (en plus de worldMap.entities)
+    //entities : PNJ / objets propres à cette vue (en plus de worldMap.entities). Pas encore utilisé par la démo : gardé pour un jeu ou un éditeur.
     #entities = [];
     //entityDraws : Tableau optimisé des entités pour l'affichage
     #entityDraws = [];
@@ -45,7 +44,7 @@ export class MapView extends Control{
      * losange. Utiliser moveTo() pour la déplacer, afin que la vue se recalcule.
      */
     #location = new Location();
-    #panState = {screen: new Point(), adjustment: new Point(), step:25, modified:false, rolled:0};
+    #panState = {adjustment: new Point()};
     #sizeCase = 0;
     #caseCount = 10;
     //caseCountMin, caseCountMax : les bornes du zoom (caseCount)
@@ -69,7 +68,7 @@ export class MapView extends Control{
     //adjusted : si vrai, l'offset sous-case des entités décale leur sprite
     #adjusted = true;
     // Repères du dernier remplissage, pour ne recalculer les colonnes qu'en cas de changement.
-    #drawn = {x:NaN, y:NaN, z:NaN, maxZ:-1, hideWalls:-1, revision:-1};
+    #drawn = {x:NaN, y:NaN, z:NaN, maxZ:-1, keepWalls:-1, revision:-1};
     // Dernière origine écran des cases : si le contrôle bouge, les sols doivent suivre.
     #placed = {x:NaN, y:NaN, sizeCase:0};
     #projector = null;
@@ -134,13 +133,13 @@ export class MapView extends Control{
         const location = this.#location;
         const revision = this.#worldMap === null ? -1 : this.#worldMap.revision;
         if(drawn.x === location.x && drawn.y === location.y && drawn.z === location.z
-            && drawn.maxZ === this.#maxZ && drawn.hideWalls === this.#hideWalls
+            && drawn.maxZ === this.#maxZ && drawn.keepWalls === this.#keepWalls
             && drawn.revision === revision) return false;
         drawn.x = location.x;
         drawn.y = location.y;
         drawn.z = location.z;
         drawn.maxZ = this.#maxZ;
-        drawn.hideWalls = this.#hideWalls;
+        drawn.keepWalls = this.#keepWalls;
         drawn.revision = revision;
         return true;
     }
@@ -159,7 +158,7 @@ export class MapView extends Control{
         adjustment.y += dy ?? 0;
         this.#foldPan();
     }
-    /** Place un point du monde au centre de la vue. */
+    /** Place un point du monde au centre de la vue. Pas encore utilisé par la démo : gardé pour un jeu ou un éditeur. */
     lookAt(wx, wy, wz = this.#location.z){
         this.#centerOn(this.screenFromLocation(wx, wy, wz));
     }
@@ -228,8 +227,8 @@ export class MapView extends Control{
 
     get following(){ return this.#following; }
     set following(value){ this.#following = !!value; }
-    get hideWalls(){ return this.#hideWalls; }
-    set hideWalls(value){ this.#hideWalls = !!value; }
+    get keepWalls(){ return this.#keepWalls; }
+    set keepWalls(value){ this.#keepWalls = !!value; }
     get selected(){ return this.#selection.selected; }
     get target(){ return this.#selection.target; }
     get selectedMulti(){ return this.#selection.selectedMulti; }
@@ -247,7 +246,6 @@ export class MapView extends Control{
     get entityDraws(){ return this.#entityDraws; }
     get playerDraws(){ return this.#playerDraws; }
     get openRooms(){ return this.#openRooms; }
-    get createCubes(){ return this.#createCubes; }
     get rebuildEntityDraws(){ return this.#rebuildEntityDraws; }
 
     invalidate(){ this.#modified = true; }
@@ -586,12 +584,14 @@ export class MapView extends Control{
         return entity;
     }
     moveSelectedTo(cube){ return this.#selection.moveSelectedTo(cube); }
-    onSelectedMouse(){ this.#selection.onSelectedMouse(); }
     onTarget(){ this.#selection.onTarget(); }
+    selectedEntity(){ return this.#selection.selectedEntity(); }
+    // Pas encore utilisé par la démo : gardé pour un jeu ou un éditeur.
+    // La visée à portée (onSelectedMouse), le rectangle de multi-sélection (selectedMulti…), selectedTarget et containsEntity.
+    onSelectedMouse(){ this.#selection.onSelectedMouse(); }
     selectedMultiDown(){ this.#selection.selectedMultiDown(); }
     selectedMultiUp(){ this.#selection.selectedMultiUp(); }
     selectedMultiMove(){ this.#selection.selectedMultiMove(); }
-    selectedEntity(){ return this.#selection.selectedEntity(); }
     selectedTarget(){ return this.#selection.selectedTarget(); }
     containsEntity(entity, wx, wy, wz){ return this.#selection.contains(entity, wx, wy, wz); }
 
@@ -613,10 +613,10 @@ export class MapView extends Control{
         this.#roomsFrom.set(wx, wy, wz);
         this.#createCubes = true;
     }
-    /** Ce cube fait-il partie d'un plafond à masquer ? hideWalls (inset) décide du sort des murs. */
+    /** Ce cube fait-il partie d'un plafond à masquer ? keepWalls garde la rangée du bord, celle des murs. */
     hidesCeiling(wx, wy, wz){
         for(let i = 0; i < this.#openRooms.length; i++)
-            if(this.#openRooms[i].hides(wx, wy, wz, this.#hideWalls)) return true;
+            if(this.#openRooms[i].hides(wx, wy, wz, this.#keepWalls ? 1 : 0)) return true;
         return false;
     }
     /**
@@ -628,7 +628,7 @@ export class MapView extends Control{
         if(this.worldMap === null) return null;
         return this.worldMap.findCube(wx, wy, wz);
     }
-    /** Ce point fait-il partie du monde ? (différent de « la donnée est chargée »). */
+    /** Ce point fait-il partie du monde ? (différent de « la donnée est chargée »). Pas encore utilisé par la démo : gardé pour un jeu ou un éditeur. */
     inWorld(wx, wy, wz, worldMap = this.worldMap){
         if(worldMap === null) return false;
         return worldMap.contains(wx, wy, wz);

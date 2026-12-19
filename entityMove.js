@@ -292,7 +292,7 @@ export class EntityMove{
         return json;
     }
 
-    /** Carnet vierge : une allure par défaut, et aucun trajet. */
+    /** Carnet vierge : une allure par défaut, et aucun trajet. Pas encore utilisé par la démo : gardé pour un jeu ou un éditeur. */
     static empty(){ return new EntityMove(); }
 
     fromJSON(json){

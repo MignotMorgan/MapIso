@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Cube } from '../../cube.js';
+import { Room } from '../../room.js';
 import { addWalker, flatMap, make } from '../helpers.js';
 import { createView, paintNames } from './harness.js';
 
@@ -129,5 +130,34 @@ describe('Vue : bord bas (points 6 et 28)', () => {
         far.sprite = 'heros';
         far.height = 3;
         assert.equal(indexes(frame(), 'heros').length, 0);
+    });
+});
+
+describe('Vue : les murs d\'une pièce ouverte (keepWalls)', () => {
+    /** Une pièce de 4 × 4 en (2, 2), sur deux étages, et la vue ouverte depuis son milieu. */
+    function openRoom(){
+        const map = groundMap(8, 8, 3);
+        map.addRoom(make(Room, { id: 'salle', x: 2, y: 2, z: 0, width: 4, height: 4, depth: 2 }));
+        const { mapView } = createView({ worldMap: map, maxZ: 2 });
+        mapView.openRoomsFrom(3, 3, 0);
+        return mapView;
+    }
+
+    it('retire par défaut le plafond et les murs du bord', () => {
+        const mapView = openRoom();
+        assert.equal(mapView.keepWalls, false);
+        assert.equal(mapView.hidesCeiling(3, 3, 1), true);
+        assert.equal(mapView.hidesCeiling(2, 3, 1), true);
+        assert.equal(mapView.hidesCeiling(3, 2, 1), true);
+    });
+
+    it('garde les murs du bord visibles quand keepWalls est vrai', () => {
+        const mapView = openRoom();
+        mapView.keepWalls = true;
+        assert.equal(mapView.hidesCeiling(3, 3, 1), true);
+        assert.equal(mapView.hidesCeiling(2, 3, 1), false);
+        assert.equal(mapView.hidesCeiling(3, 2, 1), false);
+        // Le sol de la pièce n'est jamais caché.
+        assert.equal(mapView.hidesCeiling(3, 3, 0), false);
     });
 });

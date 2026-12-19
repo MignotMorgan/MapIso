@@ -1,20 +1,8 @@
 import { FactoryFormView } from './Controls/Base/factoryFormView.js';
 import { FactoryControlInfoMapView } from "./Controls/controlInfoMapView.js";
-import { CoreMapView } from "./Controls/Base/coreMapView.js";
 import { FactoryMapView } from './Controls/Base/factoryMapView.js';
 import { DemoWorld } from './demoWorld.js';
-import { FactoryWorld } from './factoryWorld.js';
-import { Cube } from './cube.js';
-import { Entity } from './entity.js';
-import { Room } from './room.js';
-import { WorldMap } from './worldMap.js';
-import { EntityMove } from './entityMove.js';
 import { WorldLoop } from './worldLoop.js';
-import { Animation } from './Animations/animation.js';
-import { AnimColor } from './Animations/animColor.js';
-import { AnimImage } from './Animations/animImage.js';
-import { AnimEffect } from './Animations/animEffect.js';
-import { AnimTemplate } from './Animations/animTemplate.js';
 
 
 
