@@ -17,6 +17,7 @@ async function setup(){
     view.frame();
     view.mapView.following = false;
     view.mapView.canMove = true;
+    Core.editing = true;
     return { ...view, send, center: { clientX: 550, clientY: 300 } };
 }
 
