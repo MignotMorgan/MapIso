@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Core } from 'Control/core.js';
+import { Arranger } from 'Control/Editor/arranger.js';
 import { flatMap } from '../helpers.js';
 import { createView, loadRuntime } from './harness.js';
 
@@ -17,7 +18,7 @@ async function setup(){
     view.frame();
     view.mapView.following = false;
     view.mapView.canMove = true;
-    Core.editing = true;
+    new Arranger();
     return { ...view, send, center: { clientX: 550, clientY: 300 } };
 }
 

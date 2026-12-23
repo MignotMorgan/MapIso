@@ -1,4 +1,4 @@
-import { Core } from 'Control/core.js';
+import { Arranger } from 'Control/Editor/arranger.js';
 import { FactoryFormView } from './Controls/Base/factoryFormView.js';
 import { FactoryControlInfoMapView } from "./Controls/controlInfoMapView.js";
 import { FactoryMapView } from './Controls/Base/factoryMapView.js';
@@ -10,7 +10,7 @@ import { WorldLoop } from './worldLoop.js';
 
 function start(){
     // Le bouton droit déplace et redimensionne ce qui l'autorise (canMove, canResize).
-    Core.editing = true;
+    new Arranger();
 
     const factoryForm = new FactoryFormView();
     const form = factoryForm.create(40, 40, 1760, 960);
